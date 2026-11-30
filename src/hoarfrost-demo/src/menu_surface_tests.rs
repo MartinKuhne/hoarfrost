@@ -598,6 +598,32 @@ fn context_menu_renders_in_app_and_click_away_dismisses() {
 }
 
 #[test]
+fn context_menu_does_not_move_with_mouse_cursor() {
+    let mut app = booted_with(Message::CursorMoved(Point::new(200.0, 150.0)));
+    let _ = app.update(Message::Composites(CompositesMessage::TabContextMenu(
+        "tab-todo".to_string(),
+    )));
+
+    let initial_bounds = card_bounds(&app, "tab-todo").expect("context menu card must be rendered");
+    assert_eq!(initial_bounds.x, 202.0);
+    assert_eq!(initial_bounds.y, 152.0);
+
+    // Move cursor to a new location while the menu is open
+    let _ = app.update(Message::CursorMoved(Point::new(500.0, 400.0)));
+
+    let moved_bounds =
+        card_bounds(&app, "tab-todo").expect("context menu card must still be rendered");
+    assert_eq!(
+        moved_bounds.x, initial_bounds.x,
+        "context menu must remain stationary at initial anchor x, not follow cursor"
+    );
+    assert_eq!(
+        moved_bounds.y, initial_bounds.y,
+        "context menu must remain stationary at initial anchor y, not follow cursor"
+    );
+}
+
+#[test]
 fn context_menu_row_click_dispatches_tab_menu_action() {
     let mut app = booted_with(Message::CursorMoved(Point::new(200.0, 150.0)));
     let _ = app.update(Message::Composites(CompositesMessage::TabContextMenu(

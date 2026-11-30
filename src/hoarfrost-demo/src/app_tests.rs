@@ -567,3 +567,33 @@ fn runtime_events_route_cursor_moved_and_window_resized() {
     );
     assert!(matches!(msg4, Some(Message::WindowResized(s)) if s == Size::new(1024.0, 768.0)));
 }
+
+#[test]
+fn context_menu_origin_is_latched_and_cleared_on_dismissal() {
+    let (mut app, _) = DemoApp::boot();
+    assert_eq!(app.context_menu_origin(), None);
+
+    // 1. Move cursor
+    send(&mut app, Message::CursorMoved(Point::new(123.0, 456.0)));
+    assert_eq!(app.cursor_position(), Point::new(123.0, 456.0));
+    assert_eq!(app.context_menu_origin(), None);
+
+    // 2. Open context menu -> latches context_menu_origin (UIF-CMENU-001)
+    send(
+        &mut app,
+        Message::Composites(CompositesMessage::TabContextMenu("tab-todo".into())),
+    );
+    assert_eq!(app.context_menu_origin(), Some(Point::new(123.0, 456.0)));
+
+    // 3. Move cursor while open -> context_menu_origin must remain stationary
+    send(&mut app, Message::CursorMoved(Point::new(789.0, 999.0)));
+    assert_eq!(app.cursor_position(), Point::new(789.0, 999.0));
+    assert_eq!(app.context_menu_origin(), Some(Point::new(123.0, 456.0)));
+
+    // 4. Dismiss menu -> context_menu_origin is cleared
+    send(
+        &mut app,
+        Message::Composites(CompositesMessage::TabMenuDismissed),
+    );
+    assert_eq!(app.context_menu_origin(), None);
+}
