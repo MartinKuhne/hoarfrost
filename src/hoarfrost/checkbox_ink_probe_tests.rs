@@ -124,19 +124,18 @@ fn test_checkbox_ink_unchecked_control_paints_no_mark() {
 // Positive control — the indeterminate dash (U+2212, present in Fira Sans)
 // ---------------------------------------------------------------------------
 
-/// Positive control **and** the acceptance target.
+/// Positive control **and** the geometric-centring acceptance target (`UIF-ATOM-003`, `UIF-PRIN-006`).
 ///
-/// Two claims are made together here:
+/// Both marks (`✓` and `−`) are painted with [`crate::vector_icon`] quad
+/// geometry centred on the 16×16 indicator box, eliminating the host-font
+/// vertical asymmetry (`-3.250` px imbalance on `Segoe UI Symbol`).
 ///
-/// 1. **The pipeline is trustworthy.** The `✓` and the `−` come from two
-///    different faces and are measured by two different isolation methods;
-///    if the measurement were noise the two displacement vectors would
-///    disagree. They do not.
-/// 2. **The widget now matches iced.** Each mark's displacement against
-///    iced's own `text` widget painting the same glyph, size, line height
-///    and colour must be zero within [`CENTRE_TOLERANCE`]. Before the fix
-///    both were `(-8.000, -8.000)` — one shared half-box translation in
-///    the call site, which is why two unrelated glyphs moved identically.
+/// Two claims are checked together:
+/// 1. **The pipeline is trustworthy.** Real-frame colour-segment isolation and
+///    isolated [`probe::MarkProbe`] replay agree to within one physical pixel
+///    for both marks.
+/// 2. **True geometric centring.** Both marks sit centred inside
+///    `r.box_logical` within [`CENTRE_TOLERANCE`] with symmetric vertical gaps.
 #[test]
 fn test_checkbox_ink_indeterminate_control_shows_same_displacement() {
     let r = report();
@@ -170,55 +169,46 @@ fn test_checkbox_ink_indeterminate_control_shows_same_displacement() {
          measurement pipeline is broken, not the widget"
     );
 
-    let dash_ref = r.indeterminate_reference;
-    let check_ref = r.checked_reference;
-    let dash_actual = r.indeterminate_mark.mark_logical;
-    let check_actual = r.checked_mark.mark_logical;
-
-    let dash_disp = (dash_actual.x0 - dash_ref.x0, dash_actual.y0 - dash_ref.y0);
-    let check_disp = (
-        check_actual.x0 - check_ref.x0,
-        check_actual.y0 - check_ref.y0,
-    );
-
-    println!("U+2212 reference (iced `text`, centred) = {dash_ref:?}");
-    println!("U+2212 actual    (checkbox fill_text)   = {dash_actual:?}");
-    println!(
-        "U+2212 displacement                      = ({:+.3}, {:+.3}) logical px",
-        dash_disp.0, dash_disp.1
-    );
-    println!("U+2713 reference (iced `text`, centred) = {check_ref:?}");
-    println!("U+2713 actual    (checkbox fill_text)   = {check_actual:?}");
-    println!(
-        "U+2713 displacement                      = ({:+.3}, {:+.3}) logical px",
-        check_disp.0, check_disp.1
-    );
-
     let tol = 1.0 / PROBE_SCALE;
-    assert!(
-        (dash_disp.0 - check_disp.0).abs() <= tol && (dash_disp.1 - check_disp.1).abs() <= tol,
-        "positive control FAILED: the two marks are displaced by different vectors — \
-         dash ({:+.3},{:+.3}) vs check ({:+.3},{:+.3}); the measurement is not trustworthy",
-        dash_disp.0,
-        dash_disp.1,
-        check_disp.0,
-        check_disp.1
-    );
-
-    for (name, disp) in [("U+2212", dash_disp), ("U+2713", check_disp)] {
+    for (name, real, replay) in [
+        ("U+2212", r.indeterminate_mark, r.indeterminate_mark_replay),
+        ("U+2713", r.checked_mark, r.checked_mark_replay),
+    ] {
+        let a = real.mark_logical;
+        let b = replay.mark_logical;
         assert!(
-            disp.0.abs() <= CENTRE_TOLERANCE && disp.1.abs() <= CENTRE_TOLERANCE,
-            "{name} does not land where iced's own `text` widget puts it: \
-             displaced ({:+.3},{:+.3}) logical px (tolerance {CENTRE_TOLERANCE})",
-            disp.0,
-            disp.1
+            (a.x0 - b.x0).abs() <= tol
+                && (a.y0 - b.y0).abs() <= tol
+                && (a.x1 - b.x1).abs() <= tol
+                && (a.y1 - b.y1).abs() <= tol,
+            "positive control FAILED for {name}: real {a:?} disagrees with replay {b:?}"
+        );
+
+        let (dx, dy) = real.centre_offset();
+        println!(
+            "{name} centre offset from 16×16 box = ({dx:+.3}, {dy:+.3}) px  \
+             vertical_imbalance = {:+.3} px",
+            real.vertical_gap_imbalance
+        );
+        assert!(
+            !real.escapes,
+            "{name} escapes the 16×16 indicator box: over(L,T,R,B)=({:+.3},{:+.3},{:+.3},{:+.3})",
+            real.over_left, real.over_top, real.over_right, real.over_bottom
+        );
+        assert!(
+            dx.abs() <= CENTRE_TOLERANCE && dy.abs() <= CENTRE_TOLERANCE,
+            "{name} is not centred on the 16×16 indicator box: offset ({dx:+.3},{dy:+.3}) px \
+             (tolerance {CENTRE_TOLERANCE})",
+        );
+        assert!(
+            real.vertical_gap_imbalance.abs() <= CENTRE_TOLERANCE,
+            "{name} has asymmetric top/bottom gaps: imbalance {:+.3} px (tolerance {CENTRE_TOLERANCE})",
+            real.vertical_gap_imbalance
         );
     }
 
     println!(
-        "PIPELINE OK + ACCEPTANCE MET: both marks land on iced's own placement, \
-         residual ({:+.3},{:+.3}) logical px",
-        check_disp.0, check_disp.1
+        "PIPELINE OK + ACCEPTANCE MET: both vector marks sit geometrically centred in the 16×16 box"
     );
 }
 
@@ -280,45 +270,50 @@ fn test_checkbox_ink_checked_mark_lies_inside_indicator_box() {
     );
 }
 
-/// Vertical centring of the `✓`, measured against iced's own `text` widget.
+/// True geometric centring of the `✓` mark inside the 16×16 indicator box (`UIF-ATOM-003`, `UIF-PRIN-006`).
 ///
-/// Centring is asserted against the **reference placement**, not against
-/// equal top and bottom ink gaps. A glyph's ink is not symmetric inside
-/// its own line box — `✓` sits high in its — so even iced's own correctly
-/// centred mark shows a `-3.250` px gap imbalance. Demanding equal gaps
-/// would ask for the glyph to be redrawn, not repositioned.
-///
-/// What the paint call actually controls is the centre, so that is what is
-/// pinned here: the mark's ink centre must land on the centre iced's own
-/// `text` widget produces for the same glyph, in the same box, at the same
-/// size and line height — within [`CENTRE_TOLERANCE`].
+/// With drawn [`crate::vector_icon::VectorIcon::Check`] geometry replacing the
+/// host-fallback font glyph, the mark no longer suffers the `-3.250` px
+/// `Segoe UI Symbol` vertical gap imbalance: its ink centre must coincide with
+/// `box_logical.center()` and its top/bottom gaps must agree within
+/// [`CENTRE_TOLERANCE`].
 #[test]
 fn test_checkbox_ink_checked_mark_is_vertically_centred() {
     let r = report();
     let m = r.checked_mark;
 
     let mark_center = m.mark_logical.center();
-    let ref_center = r.checked_reference.center();
-    let dy = mark_center.y - ref_center.y;
+    let box_center = r.box_logical.center();
+    let (dx, dy) = m.centre_offset();
 
     println!(
-        "raw ink gaps: top={:.3} bottom={:.3} imbalance={:+.3} logical px \
-         (glyph-intrinsic; NOT the centring criterion)",
+        "raw ink gaps: top={:.3} bottom={:.3} imbalance={:+.3} logical px",
         m.top_gap, m.bottom_gap, m.vertical_gap_imbalance
     );
     println!(
-        "mark centre y = {:.3}   iced reference centre y = {:.3}   delta = {:+.3} logical px",
-        mark_center.y, ref_center.y, dy
+        "mark centre = ({:.3}, {:.3})   box centre = ({:.3}, {:.3})   delta = ({:+.3}, {:+.3}) logical px",
+        mark_center.x, mark_center.y, box_center.x, box_center.y, dx, dy
     );
 
     assert!(
-        dy.abs() <= CENTRE_TOLERANCE,
-        "the check mark is not vertically centred on iced's own placement — \
-         mark centre y {:.3}, iced reference centre y {:.3}, delta {:+.3} logical px \
+        dx.abs() <= CENTRE_TOLERANCE && dy.abs() <= CENTRE_TOLERANCE,
+        "the check mark is not centred in its 16×16 indicator box — \
+         mark centre ({:.3}, {:.3}), box centre ({:.3}, {:.3}), delta ({:+.3}, {:+.3}) logical px \
          (tolerance {CENTRE_TOLERANCE})",
+        mark_center.x,
         mark_center.y,
-        ref_center.y,
+        box_center.x,
+        box_center.y,
+        dx,
         dy
+    );
+    assert!(
+        m.vertical_gap_imbalance.abs() <= CENTRE_TOLERANCE,
+        "the check mark has asymmetric vertical gaps inside the 16×16 box — \
+         top={:.3}, bottom={:.3}, imbalance={:+.3} logical px (tolerance {CENTRE_TOLERANCE})",
+        m.top_gap,
+        m.bottom_gap,
+        m.vertical_gap_imbalance
     );
 }
 
@@ -1187,4 +1182,30 @@ fn test_glyph_ledger_a_new_icon_turns_the_ledger_red() {
         "the synthetic injection leaked into the real ledger"
     );
     println!("GUARD OK: a new icon is caught unclassified in both declaration shapes");
+}
+
+/// Drawn [`crate::vector_icon`] geometry closes the entire 26-codepoint `G-6`
+/// icon inventory: zero icon entries remain dependent on host font fallback.
+#[test]
+fn test_glyph_ledger_vector_geometry_closes_g6_icon_inventory() {
+    let still_unguaranteed = probe::unguaranteed_after_geometry();
+    assert!(
+        still_unguaranteed.is_empty(),
+        "G-6 icon(s) still lack drawn vector geometry coverage: {:?}",
+        still_unguaranteed
+            .iter()
+            .map(|e| format!("{} ({} at {})", e.codepoint, e.constant, e.location))
+            .collect::<Vec<_>>()
+    );
+    for ch in ICON_SYMBOLS {
+        assert!(
+            crate::vector_icon::covers(ch),
+            "ICON_SYMBOLS entry {} is not covered by crate::vector_icon::covers",
+            probe::codepoint_label(ch)
+        );
+    }
+    println!(
+        "G-6 CLOSED: all {} icon codepoints guaranteed by vector_icon drawn geometry",
+        ICON_SYMBOLS.len()
+    );
 }

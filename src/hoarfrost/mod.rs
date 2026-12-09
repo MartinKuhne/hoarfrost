@@ -95,6 +95,7 @@ pub mod surface;
 pub mod token;
 pub mod token_lint;
 pub mod validation;
+pub mod vector_icon;
 pub mod widget;
 
 #[cfg(any(

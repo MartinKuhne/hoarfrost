@@ -15,6 +15,7 @@
 use crate::binding::Commit;
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
 use iced::advanced::widget::Operation;
@@ -108,38 +109,43 @@ impl<'a, Message: 'a + Clone> PipsPager<'a, Message, iced::Theme, iced::Renderer
 
         // Previous button [◀] (24x24px, disabled on page 0 per UIF-PRIN-004)
         let can_prev = model.can_prev();
-        let prev_text = iced::widget::text(GLYPH_PREV)
-            .size(typography::CAPTION.size)
-            .line_height(typography::CAPTION.iced_line_height())
-            .color(if can_prev {
-                palette.text_primary
+        let prev_content: Element<'a, Message> =
+            if let Some(icon) = VectorIcon::from_glyph(GLYPH_PREV) {
+                vector_icon::icon_element_inherited(icon, typography::CAPTION.size)
             } else {
-                palette.text_disabled
-            })
-            .align_x(iced::alignment::Horizontal::Center)
-            .align_y(iced::alignment::Vertical::Center);
+                iced::widget::text(GLYPH_PREV)
+                    .size(typography::CAPTION.size)
+                    .line_height(typography::CAPTION.iced_line_height())
+                    .into()
+            };
 
-        let mut prev_btn = iced::widget::button(prev_text)
-            .width(BUTTON_SIZE)
-            .height(BUTTON_SIZE)
-            .padding(iced::Padding::new(0.0))
-            .style(
-                move |_theme: &iced::Theme, _status| iced::widget::button::Style {
-                    background: None,
-                    text_color: if can_prev {
-                        palette.text_primary
-                    } else {
-                        palette.text_disabled
-                    },
-                    border: iced::Border {
-                        color: Color::TRANSPARENT,
-                        width: 0.0,
-                        radius: shape::RADIUS_WIDGET.into(),
-                    },
-                    shadow: iced::Shadow::default(),
-                    snap: true,
+        let mut prev_btn = iced::widget::button(
+            iced::widget::container(prev_content)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .align_x(iced::alignment::Horizontal::Center)
+                .align_y(iced::alignment::Vertical::Center),
+        )
+        .width(BUTTON_SIZE)
+        .height(BUTTON_SIZE)
+        .padding(iced::Padding::new(0.0))
+        .style(
+            move |_theme: &iced::Theme, _status| iced::widget::button::Style {
+                background: None,
+                text_color: if can_prev {
+                    palette.text_primary
+                } else {
+                    palette.text_disabled
                 },
-            );
+                border: iced::Border {
+                    color: Color::TRANSPARENT,
+                    width: 0.0,
+                    radius: shape::RADIUS_WIDGET.into(),
+                },
+                shadow: iced::Shadow::default(),
+                snap: true,
+            },
+        );
 
         if can_prev {
             let prev_page = model.page.saturating_sub(1);
@@ -202,38 +208,43 @@ impl<'a, Message: 'a + Clone> PipsPager<'a, Message, iced::Theme, iced::Renderer
 
         // Next button [▶] (24x24px, disabled on total_pages - 1 per UIF-PRIN-004)
         let can_next = model.can_next();
-        let next_text = iced::widget::text(GLYPH_NEXT)
-            .size(typography::CAPTION.size)
-            .line_height(typography::CAPTION.iced_line_height())
-            .color(if can_next {
-                palette.text_primary
+        let next_content: Element<'a, Message> =
+            if let Some(icon) = VectorIcon::from_glyph(GLYPH_NEXT) {
+                vector_icon::icon_element_inherited(icon, typography::CAPTION.size)
             } else {
-                palette.text_disabled
-            })
-            .align_x(iced::alignment::Horizontal::Center)
-            .align_y(iced::alignment::Vertical::Center);
+                iced::widget::text(GLYPH_NEXT)
+                    .size(typography::CAPTION.size)
+                    .line_height(typography::CAPTION.iced_line_height())
+                    .into()
+            };
 
-        let mut next_btn = iced::widget::button(next_text)
-            .width(BUTTON_SIZE)
-            .height(BUTTON_SIZE)
-            .padding(iced::Padding::new(0.0))
-            .style(
-                move |_theme: &iced::Theme, _status| iced::widget::button::Style {
-                    background: None,
-                    text_color: if can_next {
-                        palette.text_primary
-                    } else {
-                        palette.text_disabled
-                    },
-                    border: iced::Border {
-                        color: Color::TRANSPARENT,
-                        width: 0.0,
-                        radius: shape::RADIUS_WIDGET.into(),
-                    },
-                    shadow: iced::Shadow::default(),
-                    snap: true,
+        let mut next_btn = iced::widget::button(
+            iced::widget::container(next_content)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .align_x(iced::alignment::Horizontal::Center)
+                .align_y(iced::alignment::Vertical::Center),
+        )
+        .width(BUTTON_SIZE)
+        .height(BUTTON_SIZE)
+        .padding(iced::Padding::new(0.0))
+        .style(
+            move |_theme: &iced::Theme, _status| iced::widget::button::Style {
+                background: None,
+                text_color: if can_next {
+                    palette.text_primary
+                } else {
+                    palette.text_disabled
                 },
-            );
+                border: iced::Border {
+                    color: Color::TRANSPARENT,
+                    width: 0.0,
+                    radius: shape::RADIUS_WIDGET.into(),
+                },
+                shadow: iced::Shadow::default(),
+                snap: true,
+            },
+        );
 
         if can_next {
             let next_page = model.page + 1;

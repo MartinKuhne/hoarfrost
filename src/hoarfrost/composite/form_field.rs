@@ -60,6 +60,7 @@
 
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use iced::{Color, Rectangle};
 
 // ---------------------------------------------------------------------------
@@ -462,7 +463,23 @@ where
         .spacing(space::XXS)
         .align_y(iced::alignment::Vertical::Center);
 
-    if let Some(text_value) = parts.rendered() {
+    if let (Some(ch), Some(words)) = (parts.glyph, parts.text)
+        && let Some(vi) = VectorIcon::from_codepoint(ch)
+    {
+        row = row
+            .push(vector_icon::icon_element(
+                vi,
+                typography::CAPTION.size,
+                parts.colour,
+            ))
+            .push(text_part(
+                parts.colour,
+                typography::CAPTION.size,
+                typography::CAPTION.iced_line_height(),
+                iced::Font::with_name("Fira Sans"),
+                words.to_string(),
+            ));
+    } else if let Some(text_value) = parts.rendered() {
         row = row.push(text_part(
             parts.colour,
             typography::CAPTION.size,

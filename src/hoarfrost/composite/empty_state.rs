@@ -17,13 +17,15 @@ use crate::binding::Commit;
 pub use crate::composite::icon::Icon;
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
+use iced::advanced::text::LineHeight;
 use iced::advanced::widget::Operation;
 use iced::advanced::widget::tree::Tree;
 use iced::advanced::{Clipboard, Shell, Widget};
 use iced::mouse;
-use iced::{Color, Element, Length, Rectangle, Size, Vector};
+use iced::{Color, Element, Length, Pixels, Rectangle, Size, Vector};
 
 /// The maximum width of the centered empty state container — 360px (§3B.14, matching `size.toast.width`).
 pub const MAX_WIDTH: f32 = crate::composite::toast::WIDTH;
@@ -167,11 +169,18 @@ impl<'a, Message: 'a + Clone, ActionId: Clone + 'a>
         let palette = Palette::dark();
         let style = resolve_style(&model.kind, &palette);
 
-        let badge_content = iced::widget::text(model.icon.to_string())
-            .size(ICON_SIZE)
-            .color(style.icon_color)
-            .align_x(iced::alignment::Horizontal::Center)
-            .align_y(iced::alignment::Vertical::Center);
+        let badge_content: Element<'a, Message> =
+            if let Some(vi) = VectorIcon::from_glyph(&model.icon.0) {
+                vector_icon::icon_element(vi, ICON_SIZE, style.icon_color)
+            } else {
+                iced::widget::text(model.icon.to_string())
+                    .size(ICON_SIZE)
+                    .line_height(LineHeight::Absolute(Pixels(ICON_SIZE)))
+                    .color(style.icon_color)
+                    .align_x(iced::alignment::Horizontal::Center)
+                    .align_y(iced::alignment::Vertical::Center)
+                    .into()
+            };
 
         let badge = iced::widget::container(badge_content)
             .width(BADGE_SIZE)

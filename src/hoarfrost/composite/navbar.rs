@@ -345,6 +345,7 @@ impl<'a, Message: 'a + Clone> From<NavBar<'a, Message>> for Element<'a, Message>
         iced::widget::container(row)
             .width(Length::Fill)
             .height(Length::Fixed(navbar.height))
+            .align_y(alignment::Vertical::Center)
             .padding(iced::Padding::new(0.0).horizontal(space::SM))
             .style(move |_theme| iced::widget::container::Style {
                 background: Some(palette.surface_raised.into()),

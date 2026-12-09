@@ -3659,3 +3659,131 @@ fn test_a_style_that_paints_nothing_produces_no_layers() {
         );
     }
 }
+
+fn slot_region_ink(
+    frame: &crate::test_helpers::Frame,
+    region: Rectangle,
+    bg: Color,
+    scale: f32,
+) -> Option<Rectangle> {
+    let bg_rgb = [
+        (bg.r * 255.0).round() as i32,
+        (bg.g * 255.0).round() as i32,
+        (bg.b * 255.0).round() as i32,
+    ];
+    let x0 = (region.x * scale).round().max(0.0) as u32;
+    let y0 = (region.y * scale).round().max(0.0) as u32;
+    let x1 = ((region.x + region.width) * scale)
+        .round()
+        .min(frame.physical_size().width as f32) as u32;
+    let y1 = ((region.y + region.height) * scale)
+        .round()
+        .min(frame.physical_size().height as f32) as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let p = frame.pixel(px as f32 / scale, py as f32 / scale);
+            let delta = (p[0] as i32 - bg_rgb[0])
+                .abs()
+                .max((p[1] as i32 - bg_rgb[1]).abs())
+                .max((p[2] as i32 - bg_rgb[2]).abs());
+            if delta > 6 {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px + 1);
+                max_y = max_y.max(py + 1);
+            }
+        }
+    }
+
+    if max_x == 0 || max_y == 0 {
+        return None;
+    }
+
+    Some(Rectangle::new(
+        Point::new(min_x as f32 / scale, min_y as f32 / scale),
+        Size::new(
+            (max_x - min_x) as f32 / scale,
+            (max_y - min_y) as f32 / scale,
+        ),
+    ))
+}
+
+#[test]
+fn test_trailing_slot_glyph_is_centered_and_reveal_eye_renders() {
+    const SCALE: f32 = 4.0;
+    const PROBE_BG: Color = Color {
+        r: 1.0,
+        g: 0.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let viewport = Size::new(260.0, 80.0);
+    let field_bounds = Rectangle::new(Point::new(20.0, 20.0), Size::new(200.0, HEIGHT_STANDARD));
+    let mut cap = crate::test_helpers::Capture::new();
+    let p = palette();
+
+    for (label, kind, val) in [
+        ("search clear", InputKind::Search, "abc"),
+        ("search idle", InputKind::Search, ""),
+        ("password reveal", InputKind::Password, "secret"),
+    ] {
+        let input_bg = resolve_input_style(
+            kind,
+            VisualState {
+                base: BaseState::Rest,
+                focused: false,
+            },
+            &p,
+        )
+        .background;
+        let slot = trailing_slot_bounds(field_bounds, kind);
+
+        let el: iced::Element<'_, ()> = iced::widget::column![
+            iced::widget::Space::new().height(Length::Fixed(20.0)),
+            iced::widget::row![
+                iced::widget::Space::new().width(Length::Fixed(20.0)),
+                TextInput::new(kind, "", val, |_| (), "slot_align_probe")
+                    .width(Length::Fixed(200.0)),
+            ],
+        ]
+        .into();
+
+        let frame = cap.frame_at(viewport, SCALE, PROBE_BG, el);
+
+        let above = Rectangle::new(Point::ORIGIN, Size::new(viewport.width, 19.5));
+        assert!(
+            slot_region_ink(&frame, above, PROBE_BG, SCALE).is_none(),
+            "{label}: trailing glyph ink escaped above top border of input"
+        );
+
+        let interior = Rectangle::new(
+            Point::new(slot.x + 1.0, field_bounds.y + 2.0),
+            Size::new(slot.width - 3.0, field_bounds.height - 4.0),
+        );
+        let ink = slot_region_ink(&frame, interior, input_bg, SCALE)
+            .unwrap_or_else(|| panic!("{label}: trailing slot painted no glyph ink inside slot"));
+
+        assert!(
+            ink.width >= 6.0 && ink.height >= 6.0,
+            "{label}: trailing glyph ink {ink:?} too small (tofu or clipped)"
+        );
+        assert!(
+            (ink.center_x() - slot.center_x()).abs() <= 1.0,
+            "{label}: trailing glyph x center {:.2} drifted from slot center {:.2}",
+            ink.center_x(),
+            slot.center_x()
+        );
+        assert!(
+            (ink.center_y() - slot.center_y()).abs() <= 1.0,
+            "{label}: trailing glyph y center {:.2} drifted from slot center {:.2}",
+            ink.center_y(),
+            slot.center_y()
+        );
+    }
+}

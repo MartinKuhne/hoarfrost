@@ -33,6 +33,7 @@ use crate::binding::snapshot::GestureSlot;
 use crate::binding::{Cancel, Commit, Live};
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::focus::{self, FocusPlacement};
 use crate::widget::focusable::FocusableState;
 
@@ -1816,22 +1817,14 @@ where
             self.palette.text_muted
         };
 
-        renderer.fill_text(
-            text_core::Text {
-                content: CALENDAR_ICON.to_owned(),
-                bounds: trailing_bounds.size(),
-                size: Pixels(size::ICON_SM),
-                line_height: text_core::LineHeight::Absolute(Pixels(trailing_bounds.height)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            trailing_bounds.center(),
-            icon_color,
-            *viewport,
-        );
+        if let Some(icon) = VectorIcon::from_glyph(CALENDAR_ICON) {
+            vector_icon::draw_icon(
+                renderer,
+                icon,
+                centered_icon_rect(trailing_bounds, size::ICON_MD),
+                icon_color,
+            );
+        }
 
         // 2. Draw Calendar Flyout Card when Open (§3.10)
         if !self.model.open {
@@ -1892,21 +1885,12 @@ where
                 Background::Color(self.palette.surface_active),
             );
         }
-        renderer.fill_text(
-            text_core::Text {
-                content: NAV_PREV.to_owned(),
-                bounds: nav_prev_bounds.size(),
-                size: Pixels(typography::BODY.size),
-                line_height: text_core::LineHeight::Absolute(Pixels(nav_prev_bounds.height)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            nav_prev_bounds.center(),
+        let prev_icon = VectorIcon::from_glyph(NAV_PREV).unwrap_or(VectorIcon::ChevronLeft);
+        vector_icon::draw_icon(
+            renderer,
+            prev_icon,
+            centered_icon_rect(nav_prev_bounds, size::ICON_SM),
             self.palette.text_primary,
-            *viewport,
         );
 
         // Nav Next button
@@ -1921,21 +1905,12 @@ where
                 Background::Color(self.palette.surface_active),
             );
         }
-        renderer.fill_text(
-            text_core::Text {
-                content: NAV_NEXT.to_owned(),
-                bounds: nav_next_bounds.size(),
-                size: Pixels(typography::BODY.size),
-                line_height: text_core::LineHeight::Absolute(Pixels(nav_next_bounds.height)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            nav_next_bounds.center(),
+        let next_icon = VectorIcon::from_glyph(NAV_NEXT).unwrap_or(VectorIcon::ChevronRight);
+        vector_icon::draw_icon(
+            renderer,
+            next_icon,
+            centered_icon_rect(nav_next_bounds, size::ICON_SM),
             self.palette.text_primary,
-            *viewport,
         );
 
         // Title button (Days -> Months -> Years)
@@ -2334,6 +2309,16 @@ where
                 }
             }
         }
+    }
+}
+
+/// Compute a centered `side × side` square inside `slot`.
+fn centered_icon_rect(slot: Rectangle, side: f32) -> Rectangle {
+    Rectangle {
+        x: slot.x + (slot.width - side) / 2.0,
+        y: slot.y + (slot.height - side) / 2.0,
+        width: side,
+        height: side,
     }
 }
 

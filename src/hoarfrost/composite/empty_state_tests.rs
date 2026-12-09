@@ -427,3 +427,108 @@ fn test_children_and_diff_delegate_to_the_one_content_tree() {
          holds — headline, explanation or CTA — has a flyout to pop out"
     );
 }
+
+#[test]
+fn test_vector_icons_center_optically_inside_the_40px_badge() {
+    use crate::test_helpers::{Capture, SURFACE_TOLERANCE, VIEWPORT};
+
+    let cases = [
+        (
+            "square (NoItems)",
+            EmptyStateModel::new(EmptyStateKind::NoItems, "▢", "No items", "Nothing yet."),
+        ),
+        (
+            "search (NoMatches)",
+            EmptyStateModel::new(
+                EmptyStateKind::NoMatches {
+                    query: "abc".to_string(),
+                },
+                "🔍",
+                "No matches",
+                "Try another filter.",
+            ),
+        ),
+        (
+            "warning (LoadError)",
+            EmptyStateModel::new(
+                EmptyStateKind::LoadError {
+                    code: "E-500".to_string(),
+                },
+                "⚠",
+                "Load failed",
+                "Service unavailable.",
+            ),
+        ),
+    ];
+
+    let palette = Palette::dark();
+    let mut capture = Capture::new();
+
+    for (label, model) in cases {
+        let model_for_harness = model.clone();
+        let mut harness = Harness::<TestMsg, _>::headless(move || cta(model_for_harness.clone()));
+        harness.render();
+
+        let text_count = harness
+            .candidates()
+            .into_iter()
+            .filter(|c| c.kind == crate::test_helpers::KIND_TEXT)
+            .count();
+        assert_eq!(
+            text_count, 2,
+            "[{label}] vector badge icon must render via VectorIcon (only title + description text nodes expected)"
+        );
+
+        let badge = containers(&mut harness)
+            .into_iter()
+            .find(|box_| {
+                (box_.width - BADGE_SIZE).abs() < 0.5 && (box_.height - BADGE_SIZE).abs() < 0.5
+            })
+            .expect("40x40 badge container must exist");
+
+        let frame = capture.frame(VIEWPORT, cta(model));
+        let interior = Rectangle::new(
+            Point::new(badge.x + 2.0, badge.y + 2.0),
+            Size::new(badge.width - 4.0, badge.height - 4.0),
+        );
+        let mask = frame.mask_against(palette.surface_raised, SURFACE_TOLERANCE);
+        let scale = frame.scale();
+        let phys = frame.physical_size();
+        let x0 = (interior.x * scale).ceil() as u32;
+        let y0 = (interior.y * scale).ceil() as u32;
+        let x1 = ((interior.x + interior.width) * scale).floor() as u32;
+        let y1 = ((interior.y + interior.height) * scale).floor() as u32;
+
+        let mut min_x = u32::MAX;
+        let mut min_y = u32::MAX;
+        let mut max_x = 0u32;
+        let mut max_y = 0u32;
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                }
+            }
+        }
+        assert!(
+            min_x <= max_x && min_y <= max_y,
+            "[{label}] badge interior must contain painted icon ink"
+        );
+        let ink_center_x = (min_x as f32 + max_x as f32 + 1.0) / (2.0 * scale);
+        let ink_center_y = (min_y as f32 + max_y as f32 + 1.0) / (2.0 * scale);
+
+        assert!(
+            (ink_center_x - badge.center_x()).abs() <= 0.75,
+            "[{label}] icon ink center_x {ink_center_x:.2} drifted from badge center_x {:.2}",
+            badge.center_x()
+        );
+        assert!(
+            (ink_center_y - badge.center_y()).abs() <= 0.75,
+            "[{label}] icon ink center_y {ink_center_y:.2} drifted from badge center_y {:.2}",
+            badge.center_y()
+        );
+    }
+}

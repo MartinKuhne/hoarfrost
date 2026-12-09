@@ -56,6 +56,7 @@ use std::fmt;
 use crate::state::{BaseState, VisualState};
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::combo_model::{ComboBoxModel, FLYOUT_MAX_HEIGHT};
 use crate::widget::text_input::{self, InputKind, InputStyle};
 use iced::advanced::layout::{self, Layout};
@@ -466,17 +467,22 @@ where
             .width(Length::Fill)
             .align_y(alignment::Vertical::Center);
 
-        let chevron_widget = iced::widget::container(
-            iced::widget::text(CHEVRON_GLYPH)
-                .size(Pixels(CHEVRON_SIZE))
-                .color(initial_chevron_color)
-                .align_x(alignment::Horizontal::Center)
-                .align_y(alignment::Vertical::Center),
-        )
-        .width(Length::Fixed(TRAILING_SLOT))
-        .height(Length::Fixed(TRAILING_SLOT))
-        .align_x(alignment::Horizontal::Center)
-        .align_y(alignment::Vertical::Center);
+        let chevron_content: Element<'a, Message> =
+            if let Some(icon) = VectorIcon::from_glyph(CHEVRON_GLYPH) {
+                vector_icon::icon_element(icon, CHEVRON_SIZE, initial_chevron_color)
+            } else {
+                iced::widget::text(CHEVRON_GLYPH)
+                    .size(Pixels(CHEVRON_SIZE))
+                    .color(initial_chevron_color)
+                    .align_x(alignment::Horizontal::Center)
+                    .align_y(alignment::Vertical::Center)
+                    .into()
+            };
+        let chevron_widget = iced::widget::container(chevron_content)
+            .width(Length::Fixed(TRAILING_SLOT))
+            .height(Length::Fixed(TRAILING_SLOT))
+            .align_x(alignment::Horizontal::Center)
+            .align_y(alignment::Vertical::Center);
 
         let trigger_row = iced::widget::row![label_widget, chevron_widget]
             .spacing(SLOT_GAP)
@@ -551,22 +557,33 @@ where
                 let is_selected = combo.model.selected() == Some(&item.id);
                 let item_enabled = item.enabled && !is_disabled;
 
-                let check_glyph = if is_selected { CHECK_MARK } else { "" };
-                let check_slot = iced::widget::container(
-                    iced::widget::text(check_glyph)
-                        .size(Pixels(typography::UI_COMPACT.size))
-                        .color(if item_enabled {
-                            palette.accent_text
-                        } else {
-                            palette.text_disabled
-                        })
-                        .align_x(alignment::Horizontal::Center)
-                        .align_y(alignment::Vertical::Center),
-                )
-                .width(Length::Fixed(size::CHECKBOX_BOX))
-                .height(Length::Fixed(size::CHECKBOX_BOX))
-                .align_x(alignment::Horizontal::Center)
-                .align_y(alignment::Vertical::Center);
+                let check_color = if item_enabled {
+                    palette.accent_text
+                } else {
+                    palette.text_disabled
+                };
+                let check_content: Element<'a, Message> = if is_selected {
+                    if let Some(icon) = VectorIcon::from_glyph(CHECK_MARK) {
+                        vector_icon::icon_element(icon, size::ICON_SM, check_color)
+                    } else {
+                        iced::widget::text(CHECK_MARK)
+                            .size(Pixels(typography::UI_COMPACT.size))
+                            .color(check_color)
+                            .align_x(alignment::Horizontal::Center)
+                            .align_y(alignment::Vertical::Center)
+                            .into()
+                    }
+                } else {
+                    iced::widget::Space::new()
+                        .width(Length::Fixed(size::ICON_SM))
+                        .height(Length::Fixed(size::ICON_SM))
+                        .into()
+                };
+                let check_slot = iced::widget::container(check_content)
+                    .width(Length::Fixed(size::CHECKBOX_BOX))
+                    .height(Length::Fixed(size::CHECKBOX_BOX))
+                    .align_x(alignment::Horizontal::Center)
+                    .align_y(alignment::Vertical::Center);
 
                 let label_color = if item_enabled {
                     palette.text_primary
@@ -1275,22 +1292,28 @@ where
         // Chevron
         let chevron_rect = chevron_bounds(bounds);
         let font = renderer.default_font();
-        renderer.fill_text(
-            iced::advanced::text::Text {
-                content: CHEVRON_GLYPH.to_string(),
-                bounds: Size::new(chevron_rect.width, chevron_rect.height),
-                size: Pixels(CHEVRON_SIZE),
-                line_height: iced::advanced::text::LineHeight::default(),
-                font,
-                align_x: iced::advanced::text::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: iced::advanced::text::Shaping::default(),
-                wrapping: iced::advanced::text::Wrapping::None,
-            },
-            Point::new(chevron_rect.x, chevron_rect.y),
-            chevron_col,
-            *viewport,
-        );
+        if let Some(icon) = VectorIcon::from_glyph(CHEVRON_GLYPH) {
+            vector_icon::draw_icon(renderer, icon, chevron_rect, chevron_col);
+        } else {
+            renderer.fill_text(
+                iced::advanced::text::Text {
+                    content: CHEVRON_GLYPH.to_string(),
+                    bounds: Size::new(chevron_rect.width, chevron_rect.height),
+                    size: Pixels(CHEVRON_SIZE),
+                    line_height: iced::advanced::text::LineHeight::Absolute(Pixels(
+                        chevron_rect.height,
+                    )),
+                    font,
+                    align_x: iced::advanced::text::Alignment::Center,
+                    align_y: alignment::Vertical::Center,
+                    shaping: iced::advanced::text::Shaping::Advanced,
+                    wrapping: iced::advanced::text::Wrapping::None,
+                },
+                chevron_rect.center(),
+                chevron_col,
+                *viewport,
+            );
+        }
 
         // Text label or placeholder
         let val_rect = value_bounds(bounds);
@@ -1309,14 +1332,14 @@ where
                 content: label_content,
                 bounds: Size::new(val_rect.width, val_rect.height),
                 size: Pixels(text_size),
-                line_height: iced::advanced::text::LineHeight::default(),
+                line_height: iced::advanced::text::LineHeight::Absolute(Pixels(val_rect.height)),
                 font,
                 align_x: iced::advanced::text::Alignment::Left,
                 align_y: alignment::Vertical::Center,
-                shaping: iced::advanced::text::Shaping::default(),
+                shaping: iced::advanced::text::Shaping::Advanced,
                 wrapping: iced::advanced::text::Wrapping::None,
             },
-            Point::new(val_rect.x, val_rect.y),
+            Point::new(val_rect.x, val_rect.center_y()),
             text_col,
             *viewport,
         );
@@ -1437,18 +1460,28 @@ where
 
         for item in self.options {
             let is_selected = self.selected == Some(item);
-            let check_glyph = if is_selected { CHECK_MARK } else { "" };
-            let check_slot = iced::widget::container(
-                iced::widget::text(check_glyph)
-                    .size(Pixels(typography::UI_COMPACT.size))
-                    .color(palette.accent_text)
-                    .align_x(alignment::Horizontal::Center)
-                    .align_y(alignment::Vertical::Center),
-            )
-            .width(Length::Fixed(size::CHECKBOX_BOX))
-            .height(Length::Fixed(size::CHECKBOX_BOX))
-            .align_x(alignment::Horizontal::Center)
-            .align_y(alignment::Vertical::Center);
+            let check_content: Element<'_, Message> = if is_selected {
+                if let Some(icon) = VectorIcon::from_glyph(CHECK_MARK) {
+                    vector_icon::icon_element(icon, size::ICON_SM, palette.accent_text)
+                } else {
+                    iced::widget::text(CHECK_MARK)
+                        .size(Pixels(typography::UI_COMPACT.size))
+                        .color(palette.accent_text)
+                        .align_x(alignment::Horizontal::Center)
+                        .align_y(alignment::Vertical::Center)
+                        .into()
+                }
+            } else {
+                iced::widget::Space::new()
+                    .width(Length::Fixed(size::ICON_SM))
+                    .height(Length::Fixed(size::ICON_SM))
+                    .into()
+            };
+            let check_slot = iced::widget::container(check_content)
+                .width(Length::Fixed(size::CHECKBOX_BOX))
+                .height(Length::Fixed(size::CHECKBOX_BOX))
+                .align_x(alignment::Horizontal::Center)
+                .align_y(alignment::Vertical::Center);
 
             let row_label = iced::widget::text(item.to_string())
                 .size(Pixels(typography::BODY.size))

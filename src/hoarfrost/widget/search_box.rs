@@ -9,6 +9,7 @@ use iced::alignment;
 use iced::{Border, Color, Element, Length, Pixels, Shadow};
 
 use crate::token::{color::Palette, shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 
 /// Height of the search input field in pixels (`size.control.md` = 32px, `UIF-PANE-003`).
 pub const SEARCH_INPUT_HEIGHT: f32 = size::CONTROL_MD;
@@ -157,17 +158,23 @@ impl<'a, Message: 'a + Clone> From<SearchBox<'a, Message>> for Element<'a, Messa
 
         let input_el: Element<'a, Message> = input.into();
 
-        let mut action_btn = iced::widget::button(
-            iced::widget::container(
+        let action_icon: Element<'a, Message> =
+            if let Some(icon) = VectorIcon::from_codepoint(trailing_glyph) {
+                vector_icon::icon_element_inherited(icon, typography::CAPTION.size)
+            } else {
                 iced::widget::text(trailing_glyph.to_string())
                     .size(Pixels(typography::CAPTION.size))
                     .align_x(alignment::Horizontal::Center)
-                    .align_y(alignment::Vertical::Center),
-            )
-            .width(Length::Fixed(SEARCH_ACTION_SIZE))
-            .height(Length::Fixed(SEARCH_ACTION_SIZE))
-            .align_x(alignment::Horizontal::Center)
-            .align_y(alignment::Vertical::Center),
+                    .align_y(alignment::Vertical::Center)
+                    .into()
+            };
+
+        let mut action_btn = iced::widget::button(
+            iced::widget::container(action_icon)
+                .width(Length::Fixed(SEARCH_ACTION_SIZE))
+                .height(Length::Fixed(SEARCH_ACTION_SIZE))
+                .align_x(alignment::Horizontal::Center)
+                .align_y(alignment::Vertical::Center),
         )
         .padding(iced::Padding::ZERO)
         .width(Length::Fixed(SEARCH_ACTION_SIZE))

@@ -2090,10 +2090,9 @@ use crate::test_helpers::{Candidate, KIND_FOCUSABLE, KIND_TEXT};
 /// own grid functions rather than written down.
 fn expected_leading_box(row: &Row) -> Rectangle {
     let height = row_height(row);
-    let content = (height - row_padding_y(row) * 2.0).max(NO_SPACE);
 
     Rectangle::new(
-        Point::new(ROW_PADDING_X, centre_y(height, content)),
+        Point::new(ROW_PADDING_X, centre_y(height, LEADING_SLOT)),
         Size::new(LEADING_SLOT, LEADING_SLOT),
     )
 }
@@ -2177,7 +2176,10 @@ fn probe_slots(harness: &mut ProbeHarness, row: Row) -> (Vec<Candidate>, Rectang
 fn slot_child_boxes(candidates: &[Candidate]) -> Vec<Rectangle> {
     candidates
         .iter()
-        .filter(|candidate| candidate.kind == KIND_TEXT && candidate.id.is_none())
+        .filter(|candidate| {
+            (candidate.kind == KIND_TEXT || candidate.kind == KIND_CONTAINER)
+                && candidate.id.is_none()
+        })
         .map(|candidate| candidate.bounds)
         .collect()
 }
@@ -2207,7 +2209,11 @@ fn test_a_grid_row_publishes_each_slots_own_box_and_one_focus_target() {
     // A slot child reports its own box, not the row's.
     let inflated: Vec<&Candidate> = candidates
         .iter()
-        .filter(|candidate| candidate.kind == KIND_TEXT && candidate.bounds == row_bounds)
+        .filter(|candidate| {
+            (candidate.kind == KIND_TEXT || candidate.kind == KIND_CONTAINER)
+                && candidate.id.is_none()
+                && candidate.bounds == row_bounds
+        })
         .collect();
 
     assert!(
@@ -3176,5 +3182,146 @@ fn test_a_navigable_row_publishes_the_same_box_and_exactly_one_tab_stop() {
             1,
             "a navigable {name} is still exactly one Tab stop"
         );
+    }
+}
+
+#[test]
+fn test_menu_row_slots_share_vertical_ink_center() {
+    const SCALE: f32 = 4.0;
+    const PROBE_BG: Color = Color {
+        r: 1.0,
+        g: 0.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let viewport = Size::new(300.0, 80.0);
+    let top = 20.0;
+    let row_mid_y = top + ROW_HEIGHT / 2.0;
+    let mut cap = Capture::new();
+
+    let region_ink = |frame: &Frame, region: Rectangle| -> Option<Rectangle> {
+        let x0 = (region.x * SCALE).round().max(0.0) as u32;
+        let y0 = (region.y * SCALE).round().max(0.0) as u32;
+        let x1 = ((region.x + region.width) * SCALE)
+            .round()
+            .min(frame.physical_size().width as f32) as u32;
+        let y1 = ((region.y + region.height) * SCALE)
+            .round()
+            .min(frame.physical_size().height as f32) as u32;
+
+        let mut min_x = u32::MAX;
+        let mut min_y = u32::MAX;
+        let mut max_x = 0u32;
+        let mut max_y = 0u32;
+
+        for py in y0..y1 {
+            for px in x0..x1 {
+                let p = frame.pixel(px as f32 / SCALE, py as f32 / SCALE);
+                let delta = (p[0] as i32 - 255)
+                    .abs()
+                    .max(p[1] as i32)
+                    .max((p[2] as i32 - 255).abs());
+                if delta > 6 {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px + 1);
+                    max_y = max_y.max(py + 1);
+                }
+            }
+        }
+
+        if max_x == 0 || max_y == 0 {
+            return None;
+        }
+        Some(Rectangle::new(
+            Point::new(min_x as f32 / SCALE, min_y as f32 / SCALE),
+            Size::new(
+                (max_x - min_x) as f32 / SCALE,
+                (max_y - min_y) as f32 / SCALE,
+            ),
+        ))
+    };
+
+    let rows = [
+        (
+            "checked+shortcut",
+            Row::checkable("wrap", "HH", true).with_shortcut("HH"),
+            true,
+        ),
+        ("radio", Row::radio("md", "HH", "format", true), false),
+        (
+            "submenu",
+            Row::submenu(
+                "more",
+                "HH",
+                Menu::new("child", vec![Row::action("inner", "HH")]),
+            ),
+            true,
+        ),
+        (
+            "icon+shortcut",
+            Row::action("edit", "HH")
+                .with_icon("\u{270e}")
+                .with_shortcut("HH"),
+            true,
+        ),
+    ];
+
+    for (name, row, has_trailing) in rows {
+        let has_leading = !matches!(row.leading_slot(), LeadingSlot::None);
+        let el: iced::Element<'_, ()> = iced::widget::column![
+            iced::widget::Space::new().height(Length::Fixed(top)),
+            MenuRow::new(row, "menu_ink_align", |_| ()).palette(palette()),
+        ]
+        .into();
+
+        let frame = cap.frame_at(viewport, SCALE, PROBE_BG, el);
+
+        let label_band = Rectangle::new(Point::new(30.0, 0.0), Size::new(160.0, viewport.height));
+        let label_ink = region_ink(&frame, label_band)
+            .unwrap_or_else(|| panic!("{name}: menu row label painted no ink"));
+        assert!(
+            (label_ink.center_y() - row_mid_y).abs() <= 1.0,
+            "{name}: label y center {:.2} drifted from row midline {:.2}",
+            label_ink.center_y(),
+            row_mid_y
+        );
+
+        if has_leading {
+            let lead_band = Rectangle::new(Point::new(0.0, 0.0), Size::new(30.0, viewport.height));
+            let lead_ink = region_ink(&frame, lead_band)
+                .unwrap_or_else(|| panic!("{name}: menu row leading slot painted no ink"));
+            assert!(
+                (lead_ink.center_y() - row_mid_y).abs() <= 1.0,
+                "{name}: leading y center {:.2} drifted from row midline {:.2}",
+                lead_ink.center_y(),
+                row_mid_y
+            );
+            assert!(
+                (lead_ink.center_y() - label_ink.center_y()).abs() <= 1.0,
+                "{name}: leading y center {:.2} drifted from label y center {:.2}",
+                lead_ink.center_y(),
+                label_ink.center_y()
+            );
+        }
+
+        if has_trailing {
+            let trail_band =
+                Rectangle::new(Point::new(200.0, 0.0), Size::new(100.0, viewport.height));
+            let trail_ink = region_ink(&frame, trail_band)
+                .unwrap_or_else(|| panic!("{name}: menu row trailing slot painted no ink"));
+            assert!(
+                (trail_ink.center_y() - row_mid_y).abs() <= 1.0,
+                "{name}: trailing y center {:.2} drifted from row midline {:.2}",
+                trail_ink.center_y(),
+                row_mid_y
+            );
+            assert!(
+                (trail_ink.center_y() - label_ink.center_y()).abs() <= 1.0,
+                "{name}: trailing y center {:.2} drifted from label y center {:.2}",
+                trail_ink.center_y(),
+                label_ink.center_y()
+            );
+        }
     }
 }

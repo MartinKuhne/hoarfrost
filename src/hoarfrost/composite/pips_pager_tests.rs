@@ -485,3 +485,59 @@ fn test_hovering_the_strip_does_not_change_what_it_commits() {
         "a hover alone never arms the button, so releasing still commits nothing"
     );
 }
+
+#[test]
+fn test_pips_pager_transport_icons_alignment_regression() {
+    use crate::test_helpers::{Capture, SURFACE_TOLERANCE};
+
+    let model = PipsPagerModel::new(1, 3);
+    let mut harness = Harness::<PipsMsg, _>::headless(move || pager(model));
+    let buttons = boxes_of(&mut harness, BUTTON_SIZE, BUTTON_SIZE);
+    assert_eq!(
+        buttons.len(),
+        2,
+        "must publish both 24x24 transport buttons"
+    );
+
+    let mut capture = Capture::new();
+    let frame = capture.frame(Size::new(240.0, 40.0), pager(model));
+    let mask = frame.mask_against(Color::BLACK, SURFACE_TOLERANCE);
+    let scale = frame.scale();
+    let phys = frame.physical_size();
+
+    for (name, slot) in [("prev", buttons[0]), ("next", buttons[1])] {
+        let x0 = ((slot.x + 1.0) * scale).ceil().max(0.0) as u32;
+        let y0 = ((slot.y + 1.0) * scale).ceil().max(0.0) as u32;
+        let x1 = ((slot.x + slot.width - 1.0) * scale).floor().max(0.0) as u32;
+        let y1 = ((slot.y + slot.height - 1.0) * scale).floor().max(0.0) as u32;
+        let (mut min_x, mut min_y, mut max_x, mut max_y, mut count) =
+            (u32::MAX, u32::MAX, 0u32, 0u32, 0usize);
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                    count += 1;
+                }
+            }
+        }
+        assert!(
+            count > 0,
+            "{name} button must paint visible vector icon ink"
+        );
+        let cx = (min_x as f32 + max_x as f32 + 1.0) / (2.0 * scale);
+        let cy = (min_y as f32 + max_y as f32 + 1.0) / (2.0 * scale);
+        assert!(
+            (cx - slot.center_x()).abs() <= 0.75,
+            "{name} icon center_x {cx:.2} drifted from slot {:.2}",
+            slot.center_x()
+        );
+        assert!(
+            (cy - slot.center_y()).abs() <= 0.75,
+            "{name} icon center_y {cy:.2} drifted from slot {:.2}",
+            slot.center_y()
+        );
+    }
+}

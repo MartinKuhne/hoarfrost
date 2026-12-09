@@ -171,13 +171,14 @@ fn sample_model() -> CodeBlockModel {
 fn copy_button_box<Message: Send + 'static>(
     harness: &mut Harness<'_, Message, iced::Renderer>,
 ) -> Rectangle {
-    let boxes: Vec<Rectangle> = harness
+    let mut boxes: Vec<Rectangle> = harness
         .candidates()
         .into_iter()
         .filter(|candidate| candidate.kind == KIND_CONTAINER)
         .map(|candidate| candidate.bounds)
         .filter(|bounds| bounds.width == COPY_BUTTON_SIZE && bounds.height == COPY_BUTTON_SIZE)
         .collect();
+    boxes.dedup();
 
     assert_eq!(
         boxes.len(),
@@ -496,4 +497,64 @@ fn test_the_cursor_turns_into_a_pointer_only_over_the_copy_button() {
             .is_none(),
         "a code block has no popover to hand the host"
     );
+}
+
+#[test]
+fn test_code_block_copy_icon_alignment_regression() {
+    use crate::test_helpers::SURFACE_TOLERANCE;
+
+    let palette = Palette::dark();
+    let mut capture = Capture::new();
+    let viewport = Size::new(240.0, 120.0);
+    let slot = Rectangle::new(
+        Point::new(
+            viewport.width - space::XS - COPY_BUTTON_SIZE,
+            (HEADER_HEIGHT - COPY_BUTTON_SIZE) / 2.0,
+        ),
+        Size::new(COPY_BUTTON_SIZE, COPY_BUTTON_SIZE),
+    );
+
+    let resting_model = CodeBlockModel::new("let x = 42;").with_language("rust");
+    let mut copied_model = resting_model.clone();
+    copied_model.mark_copied();
+
+    for (label, model) in [("resting", resting_model), ("copied", copied_model)] {
+        let frame = capture.frame(viewport, code_block(model).on_copy(commit_code).into());
+        let mask = frame.mask_against(palette.surface_raised, SURFACE_TOLERANCE);
+        let scale = frame.scale();
+        let phys = frame.physical_size();
+        let x0 = ((slot.x + 1.0) * scale).ceil().max(0.0) as u32;
+        let y0 = ((slot.y + 1.0) * scale).ceil().max(0.0) as u32;
+        let x1 = ((slot.x + slot.width - 1.0) * scale).floor().max(0.0) as u32;
+        let y1 = ((slot.y + slot.height - 1.0) * scale).floor().max(0.0) as u32;
+        let (mut min_x, mut min_y, mut max_x, mut max_y, mut count) =
+            (u32::MAX, u32::MAX, 0u32, 0u32, 0usize);
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                    count += 1;
+                }
+            }
+        }
+        assert!(
+            count >= 16,
+            "{label} copy button must paint visible vector icon ink (got {count}px)"
+        );
+        let cx = (min_x as f32 + max_x as f32 + 1.0) / (2.0 * scale);
+        let cy = (min_y as f32 + max_y as f32 + 1.0) / (2.0 * scale);
+        assert!(
+            (cx - slot.center_x()).abs() <= 0.75,
+            "{label} copy icon center_x {cx:.2} drifted from slot {:.2}",
+            slot.center_x()
+        );
+        assert!(
+            (cy - slot.center_y()).abs() <= 0.75,
+            "{label} copy icon center_y {cy:.2} drifted from slot {:.2}",
+            slot.center_y()
+        );
+    }
 }

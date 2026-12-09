@@ -1597,3 +1597,70 @@ fn the_header_buttons_and_edge_divider_paint_only_under_the_pointer() {
         "the footer's own top divider line",
     );
 }
+
+#[test]
+fn header_pin_and_close_vector_icons_share_header_vertical_midline() {
+    let viewport = Size::new(360.0, 300.0);
+    let palette = Palette::dark();
+    let button_y = (HEADER_HEIGHT - HEADER_BUTTON_SIZE) / 2.0;
+    let pin_rect = Rectangle::new(
+        Point::new(
+            viewport.width - space::MD - HEADER_BUTTON_SIZE * 2.0 - space::XS,
+            button_y,
+        ),
+        Size::new(HEADER_BUTTON_SIZE, HEADER_BUTTON_SIZE),
+    );
+    let close_rect = Rectangle::new(
+        Point::new(viewport.width - space::MD - HEADER_BUTTON_SIZE, button_y),
+        Size::new(HEADER_BUTTON_SIZE, HEADER_BUTTON_SIZE),
+    );
+
+    let mut capture = Capture::new();
+    for mode in [SheetMode::Docked, SheetMode::ModelessOverlay] {
+        let model = SideSheetModel::new("Inspector")
+            .with_width(360.0)
+            .with_mode(mode);
+        let root: Element<'_, TestMsg> = side_sheet(model, Probe).into();
+        let frame = capture.frame(viewport, root);
+
+        let pin_ink = frame
+            .ink_bounds(pin_rect)
+            .unwrap_or_else(|| panic!("{mode:?} pin button must paint visible icon ink"));
+        let close_ink = frame
+            .ink_bounds(close_rect)
+            .unwrap_or_else(|| panic!("{mode:?} close button must paint visible icon ink"));
+
+        let header_mid_y = HEADER_HEIGHT / 2.0;
+        assert!(
+            (pin_ink.center_y() - header_mid_y).abs() <= 0.75,
+            "{mode:?} pin icon center_y {:.2} drifted from header midline {:.2} (bounds: {pin_ink:?}, surface: {:?})",
+            pin_ink.center_y(),
+            header_mid_y,
+            palette.surface_raised
+        );
+        assert!(
+            (pin_ink.center_x() - pin_rect.center_x()).abs() <= 0.75,
+            "{mode:?} pin icon center_x {:.2} drifted from pin_rect center_x {:.2}",
+            pin_ink.center_x(),
+            pin_rect.center_x()
+        );
+        assert!(
+            (close_ink.center_y() - header_mid_y).abs() <= 0.75,
+            "{mode:?} close icon center_y {:.2} drifted from header midline {:.2} (bounds: {close_ink:?})",
+            close_ink.center_y(),
+            header_mid_y
+        );
+        assert!(
+            (close_ink.center_x() - close_rect.center_x()).abs() <= 0.75,
+            "{mode:?} close icon center_x {:.2} drifted from close_rect center_x {:.2}",
+            close_ink.center_x(),
+            close_rect.center_x()
+        );
+        assert!(
+            (pin_ink.center_y() - close_ink.center_y()).abs() <= 0.75,
+            "{mode:?} pin icon ({:.2}) and close icon ({:.2}) vertical centers must align within 0.75px",
+            pin_ink.center_y(),
+            close_ink.center_y()
+        );
+    }
+}

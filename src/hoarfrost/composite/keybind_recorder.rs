@@ -21,6 +21,7 @@
 use crate::binding::{Cancel, Commit, Live};
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
 use iced::advanced::widget::Operation;
@@ -281,36 +282,46 @@ fn build_keybind_recorder_content<'a, Message: 'a + Clone>(
     // Trailing clear button (24x24px)
     let clear_btn: Element<'a, Message> =
         if !model.disabled && model.chord.is_some() && !model.listening {
-            let clear_label = iced::widget::text(GLYPH_CLEAR)
-                .size(typography::UI_COMPACT.size)
-                .line_height(typography::UI_COMPACT.iced_line_height())
-                .color(palette.text_muted)
-                .align_x(alignment::Horizontal::Center)
-                .align_y(alignment::Vertical::Center);
+            let clear_content: Element<'a, Message> =
+                if let Some(icon) = VectorIcon::from_glyph(GLYPH_CLEAR) {
+                    vector_icon::icon_element_inherited(icon, typography::CAPTION.size)
+                } else {
+                    iced::widget::text(GLYPH_CLEAR)
+                        .size(typography::UI_COMPACT.size)
+                        .line_height(typography::UI_COMPACT.iced_line_height())
+                        .color(palette.text_muted)
+                        .into()
+                };
 
-            let mut btn = iced::widget::button(clear_label)
-                .width(CLEAR_BUTTON_SIZE)
-                .height(CLEAR_BUTTON_SIZE)
-                .padding(0)
-                .style(move |_theme: &iced::Theme, status| {
-                    let bg = match status {
-                        iced::widget::button::Status::Hovered => {
-                            Some(iced::Background::Color(palette.surface_hover))
-                        }
-                        _ => None,
-                    };
-                    iced::widget::button::Style {
-                        background: bg,
-                        text_color: palette.text_muted,
-                        border: iced::Border {
-                            color: Color::TRANSPARENT,
-                            width: 0.0,
-                            radius: RADIUS.into(),
-                        },
-                        shadow: iced::Shadow::default(),
-                        snap: true,
+            let mut btn = iced::widget::button(
+                iced::widget::container(clear_content)
+                    .width(Length::Fill)
+                    .height(Length::Fill)
+                    .align_x(alignment::Horizontal::Center)
+                    .align_y(alignment::Vertical::Center),
+            )
+            .width(CLEAR_BUTTON_SIZE)
+            .height(CLEAR_BUTTON_SIZE)
+            .padding(0)
+            .style(move |_theme: &iced::Theme, status| {
+                let bg = match status {
+                    iced::widget::button::Status::Hovered => {
+                        Some(iced::Background::Color(palette.surface_hover))
                     }
-                });
+                    _ => None,
+                };
+                iced::widget::button::Style {
+                    background: bg,
+                    text_color: palette.text_muted,
+                    border: iced::Border {
+                        color: Color::TRANSPARENT,
+                        width: 0.0,
+                        radius: RADIUS.into(),
+                    },
+                    shadow: iced::Shadow::default(),
+                    snap: true,
+                }
+            });
 
             if let Some(on_commit) = on_chord_commit {
                 btn = btn.on_press((on_commit)(Commit::new(None)));

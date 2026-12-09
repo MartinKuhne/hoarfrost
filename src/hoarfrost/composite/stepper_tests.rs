@@ -408,13 +408,13 @@ fn full_footer() -> WizardFooterConfig<'static, StepperMsg, usize> {
         .on_cancel(cancel_commit)
 }
 
-/// Whether `outer` fully covers `inner` while being wider than it.
+/// Whether `outer` strictly encloses `inner`.
 fn encloses(outer: Rectangle, inner: Rectangle) -> bool {
     inner.x >= outer.x
         && inner.y >= outer.y
         && inner.x + inner.width <= outer.x + outer.width
         && inner.y + inner.height <= outer.y + outer.height
-        && inner.width < outer.width
+        && (inner.width < outer.width || inner.height < outer.height)
 }
 
 /// The boxes of the controls themselves — a published box that no *other*
@@ -780,4 +780,166 @@ fn test_the_stepper_asks_for_a_pointer_only_over_a_selectable_step() {
             .is_none(),
         "the stepper has no popover to hand the host"
     );
+}
+
+#[test]
+fn test_stepper_nodes_and_footer_alignment_regression() {
+    use crate::test_helpers::{Capture, SURFACE_TOLERANCE};
+    use iced::Point;
+
+    let palette = Palette::dark();
+    let mut capture = Capture::new();
+    let viewport = Size::new(400.0, 60.0);
+
+    let scan_ink = |frame: &crate::test_helpers::Frame,
+                    rect: Rectangle,
+                    bg: Color|
+     -> Option<(Rectangle, usize)> {
+        let mask = frame.mask_against(bg, SURFACE_TOLERANCE);
+        let scale = frame.scale();
+        let phys = frame.physical_size();
+        let x0 = (rect.x * scale).ceil().max(0.0) as u32;
+        let y0 = (rect.y * scale).ceil().max(0.0) as u32;
+        let x1 = ((rect.x + rect.width) * scale).floor().max(0.0) as u32;
+        let y1 = ((rect.y + rect.height) * scale).floor().max(0.0) as u32;
+        let (mut min_x, mut min_y, mut max_x, mut max_y, mut count) =
+            (u32::MAX, u32::MAX, 0u32, 0u32, 0usize);
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                    count += 1;
+                }
+            }
+        }
+        if count == 0 {
+            return None;
+        }
+        Some((
+            Rectangle::new(
+                Point::new(min_x as f32 / scale, min_y as f32 / scale),
+                Size::new(
+                    (max_x - min_x + 1) as f32 / scale,
+                    (max_y - min_y + 1) as f32 / scale,
+                ),
+            ),
+            count,
+        ))
+    };
+
+    // 1. Wizard footer buttons must vertically center their content inside FOOTER_BUTTON_HEIGHT,
+    //    and Finish must pair its word with a vertically centered vector checkmark.
+    let mut footer_harness =
+        Harness::headless(move || wizard_footer(&last_step_model(), full_footer()));
+    let mut footer_buttons: Vec<Rectangle> = footer_harness
+        .candidates()
+        .into_iter()
+        .filter(|c| c.kind == KIND_CONTAINER && c.bounds.height == FOOTER_BUTTON_HEIGHT)
+        .map(|c| c.bounds)
+        .filter(|b| b.width < 120.0)
+        .collect();
+    footer_buttons.dedup();
+    // Keep outer button rects (exclude any inner Fill-height container with smaller width).
+    let outer_buttons: Vec<Rectangle> = footer_buttons
+        .iter()
+        .copied()
+        .filter(|candidate| {
+            !footer_buttons
+                .iter()
+                .any(|other| other != candidate && encloses(*other, *candidate))
+        })
+        .collect();
+    assert_eq!(
+        outer_buttons.len(),
+        3,
+        "footer must have Cancel, Previous, and Finish button boxes: {outer_buttons:?}"
+    );
+
+    let footer_frame = capture.frame(viewport, wizard_footer(&last_step_model(), full_footer()));
+    let button_bgs = [
+        ("Cancel", Color::BLACK),
+        ("Previous", palette.surface_raised),
+        ("Finish", palette.accent_fill),
+    ];
+    for ((name, bg), btn) in button_bgs.into_iter().zip(outer_buttons.iter().copied()) {
+        let interior = Rectangle::new(
+            Point::new(btn.x + 2.0, btn.y + 2.0),
+            Size::new(btn.width - 4.0, btn.height - 4.0),
+        );
+        let (ink, _) = scan_ink(&footer_frame, interior, bg)
+            .unwrap_or_else(|| panic!("{name} button must paint visible ink"));
+        assert!(
+            (ink.center_y() - btn.center_y()).abs() <= 1.25,
+            "{name} button ink center_y {:.2} drifted from button center_y {:.2} (ink: {ink:?}, btn: {btn:?})",
+            ink.center_y(),
+            btn.center_y()
+        );
+        if name == "Finish" {
+            let icon_slice = Rectangle::new(
+                Point::new(
+                    (ink.x + ink.width - typography::CAPTION.size).max(interior.x),
+                    interior.y,
+                ),
+                Size::new(typography::CAPTION.size, interior.height),
+            );
+            let (check_ink, _) = scan_ink(&footer_frame, icon_slice, bg)
+                .expect("Finish button trailing checkmark vector icon must paint ink");
+            assert!(
+                (check_ink.center_y() - btn.center_y()).abs() <= 0.75,
+                "Finish button checkmark center_y {:.2} drifted from button center_y {:.2}",
+                check_ink.center_y(),
+                btn.center_y()
+            );
+        }
+    }
+
+    // 2. Completed and Error step nodes must center their vector icons inside the 24x24 circle.
+    let status_model = StepperModel::new(
+        vec![
+            StepItem::new(1, "Done", StepStatus::Completed),
+            StepItem::new(2, "Failed", StepStatus::Error),
+        ],
+        2,
+        false,
+    );
+    let mut step_harness = Harness::headless({
+        let m = status_model.clone();
+        move || {
+            let el: Element<'_, StepperMsg> = stepper(m.clone()).into();
+            el
+        }
+    });
+    let nodes = node_boxes(&step_harness.candidates());
+    assert_eq!(nodes.len(), 2, "must publish two 24x24 step nodes");
+
+    let step_frame = capture.frame(viewport, {
+        let el: Element<'_, StepperMsg> = stepper(status_model).into();
+        el
+    });
+    for (name, node, bg) in [
+        ("Completed", nodes[0], palette.accent_fill),
+        ("Error", nodes[1], palette.status_danger_fill),
+    ] {
+        let interior = Rectangle::new(
+            Point::new(node.x + 3.0, node.y + 3.0),
+            Size::new(node.width - 6.0, node.height - 6.0),
+        );
+        let (ink, _) = scan_ink(&step_frame, interior, bg)
+            .unwrap_or_else(|| panic!("{name} step node must paint visible vector icon ink"));
+        assert!(
+            (ink.center_x() - node.center_x()).abs() <= 0.75,
+            "{name} node icon center_x {:.2} drifted from node center {:.2}",
+            ink.center_x(),
+            node.center_x()
+        );
+        assert!(
+            (ink.center_y() - node.center_y()).abs() <= 0.75,
+            "{name} node icon center_y {:.2} drifted from node center {:.2}",
+            ink.center_y(),
+            node.center_y()
+        );
+    }
 }

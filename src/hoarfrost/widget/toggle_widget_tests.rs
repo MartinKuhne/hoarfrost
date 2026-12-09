@@ -2104,3 +2104,109 @@ fn test_a_rebuilt_toggle_claims_the_identity_its_focus_key_already_had() {
         "the registration identity is the focus key and nothing else, whichever toggle carries it"
     );
 }
+
+#[test]
+fn test_checkbox_mark_ink_is_centered_in_indicator_box() {
+    use iced::Color;
+
+    const SCALE: f32 = 4.0;
+    const PROBE_BG: Color = Color {
+        r: 1.0,
+        g: 0.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let viewport = Size::new(80.0, 60.0);
+    let palette = Palette::dark();
+    let mut cap = Capture::new();
+
+    let region_ink = |frame: &Frame, region: Rectangle, bg: Color| -> Option<Rectangle> {
+        let bg_rgb = [
+            (bg.r * 255.0).round() as i32,
+            (bg.g * 255.0).round() as i32,
+            (bg.b * 255.0).round() as i32,
+        ];
+        let x0 = (region.x * SCALE).round().max(0.0) as u32;
+        let y0 = (region.y * SCALE).round().max(0.0) as u32;
+        let x1 = ((region.x + region.width) * SCALE)
+            .round()
+            .min(frame.physical_size().width as f32) as u32;
+        let y1 = ((region.y + region.height) * SCALE)
+            .round()
+            .min(frame.physical_size().height as f32) as u32;
+
+        let mut min_x = u32::MAX;
+        let mut min_y = u32::MAX;
+        let mut max_x = 0u32;
+        let mut max_y = 0u32;
+
+        for py in y0..y1 {
+            for px in x0..x1 {
+                let p = frame.pixel(px as f32 / SCALE, py as f32 / SCALE);
+                let delta = (p[0] as i32 - bg_rgb[0])
+                    .abs()
+                    .max((p[1] as i32 - bg_rgb[1]).abs())
+                    .max((p[2] as i32 - bg_rgb[2]).abs());
+                if delta > 6 {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px + 1);
+                    max_y = max_y.max(py + 1);
+                }
+            }
+        }
+
+        if max_x == 0 || max_y == 0 {
+            return None;
+        }
+        Some(Rectangle::new(
+            Point::new(min_x as f32 / SCALE, min_y as f32 / SCALE),
+            Size::new(
+                (max_x - min_x) as f32 / SCALE,
+                (max_y - min_y) as f32 / SCALE,
+            ),
+        ))
+    };
+
+    let render_state = |cap: &mut Capture, state: CheckState| -> Frame {
+        let el: iced::Element<'_, ()> = iced::widget::container(Checkbox::<()>::standalone(
+            "",
+            state,
+            "cb_center_probe",
+            |_| None,
+        ))
+        .width(iced::Length::Fixed(viewport.width))
+        .height(iced::Length::Fixed(viewport.height))
+        .align_x(iced::alignment::Horizontal::Center)
+        .align_y(iced::alignment::Vertical::Center)
+        .into();
+        cap.frame_at(viewport, SCALE, PROBE_BG, el)
+    };
+
+    let unchecked_frame = render_state(&mut cap, CheckState::Unchecked);
+    let full = Rectangle::new(Point::ORIGIN, viewport);
+    let indicator = region_ink(&unchecked_frame, full, PROBE_BG)
+        .expect("unchecked checkbox must paint its 16x16 indicator box");
+    let interior = indicator.shrink(1.5);
+
+    for (label, state) in [
+        ("checked", CheckState::Checked),
+        ("indeterminate", CheckState::Indeterminate),
+    ] {
+        let frame = render_state(&mut cap, state);
+        let mark = region_ink(&frame, interior, palette.accent_fill)
+            .unwrap_or_else(|| panic!("{label} checkbox must paint mark ink inside indicator"));
+        assert!(
+            (mark.center_x() - indicator.center_x()).abs() <= 0.75,
+            "{label} checkbox mark x center {:.2} drifted from indicator center {:.2}",
+            mark.center_x(),
+            indicator.center_x()
+        );
+        assert!(
+            (mark.center_y() - indicator.center_y()).abs() <= 0.75,
+            "{label} checkbox mark y center {:.2} drifted from indicator center {:.2}",
+            mark.center_y(),
+            indicator.center_y()
+        );
+    }
+}

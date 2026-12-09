@@ -93,6 +93,7 @@ use crate::token::contrast::ChromeClass;
 use crate::token::shape;
 use crate::token::size;
 use crate::token::space;
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::button::{self, ButtonStyle, ButtonVariant};
 use crate::widget::focus;
 use crate::widget::focusable::FocusableState;
@@ -792,22 +793,33 @@ where
 
             if seg_style.shows_check {
                 let slot = check_slot(seg_bounds);
-                renderer.fill_text(
-                    text_core::Text {
-                        content: CHECK_MARK.to_owned(),
-                        bounds: slot.size(),
-                        size: Pixels(CHECK_GLYPH),
-                        line_height: LineHeight::Absolute(Pixels(slot.height)),
-                        font: renderer.default_font(),
-                        align_x: text_core::Alignment::Center,
-                        align_y: alignment::Vertical::Center,
-                        shaping: text_core::Shaping::default(),
-                        wrapping: text_core::Wrapping::None,
-                    },
-                    slot.center(),
-                    seg_style.check,
-                    *viewport,
-                );
+                if let Some(icon) = VectorIcon::from_glyph(CHECK_MARK) {
+                    let icon_box = Rectangle::new(
+                        Point::new(
+                            slot.center_x() - CHECK_GLYPH / 2.0,
+                            slot.center_y() - CHECK_GLYPH / 2.0,
+                        ),
+                        Size::new(CHECK_GLYPH, CHECK_GLYPH),
+                    );
+                    vector_icon::draw_icon(renderer, icon, icon_box, seg_style.check);
+                } else {
+                    renderer.fill_text(
+                        text_core::Text {
+                            content: CHECK_MARK.to_owned(),
+                            bounds: slot.size(),
+                            size: Pixels(CHECK_GLYPH),
+                            line_height: LineHeight::Absolute(Pixels(slot.height)),
+                            font: renderer.default_font(),
+                            align_x: text_core::Alignment::Center,
+                            align_y: alignment::Vertical::Center,
+                            shaping: text_core::Shaping::Advanced,
+                            wrapping: text_core::Wrapping::None,
+                        },
+                        slot.center(),
+                        seg_style.check,
+                        *viewport,
+                    );
+                }
             }
 
             let lbl_bounds = label_bounds(seg_bounds);
@@ -820,7 +832,7 @@ where
                     font: renderer.default_font(),
                     align_x: text_core::Alignment::Left,
                     align_y: alignment::Vertical::Center,
-                    shaping: text_core::Shaping::default(),
+                    shaping: text_core::Shaping::Advanced,
                     wrapping: text_core::Wrapping::None,
                 },
                 Point::new(lbl_bounds.x, lbl_bounds.center_y()),

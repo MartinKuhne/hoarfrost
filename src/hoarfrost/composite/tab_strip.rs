@@ -16,6 +16,7 @@ use iced::{Border, Color, Element, Length, Pixels, Shadow};
 use crate::surface::menu::{Menu, Row};
 use crate::surface::tooltip::Tooltip;
 use crate::token::{color::Palette, shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 
 pub use crate::strings::{
     LABEL_TAB_CLOSE, LABEL_TAB_CLOSE_ALL, LABEL_TAB_CLOSE_OTHERS, LABEL_TAB_COPY_PATH,
@@ -588,18 +589,21 @@ impl<'a, Message: 'a + Clone> From<TabStrip<'a, Message>> for Element<'a, Messag
                 && let Some(on_close) = &tab_strip.on_close_tab
             {
                 let close_msg = on_close(tab.id.clone());
+                let close_icon: Element<'a, Message> = match VectorIcon::from_glyph("×") {
+                    Some(icon) => vector_icon::icon_element_inherited(icon, CLOSE_ICON_SIZE),
+                    None => iced::widget::text("×")
+                        .size(Pixels(CLOSE_ICON_SIZE))
+                        .align_x(alignment::Horizontal::Center)
+                        .align_y(alignment::Vertical::Center)
+                        .into(),
+                };
                 tab_content = tab_content.push(
                     iced::widget::button(
-                        iced::widget::container(
-                            iced::widget::text("×")
-                                .size(Pixels(CLOSE_ICON_SIZE))
-                                .align_x(alignment::Horizontal::Center)
-                                .align_y(alignment::Vertical::Center),
-                        )
-                        .width(Length::Fixed(CLOSE_BUTTON_SIZE))
-                        .height(Length::Fixed(CLOSE_BUTTON_SIZE))
-                        .align_x(alignment::Horizontal::Center)
-                        .align_y(alignment::Vertical::Center),
+                        iced::widget::container(close_icon)
+                            .width(Length::Fixed(CLOSE_BUTTON_SIZE))
+                            .height(Length::Fixed(CLOSE_BUTTON_SIZE))
+                            .align_x(alignment::Horizontal::Center)
+                            .align_y(alignment::Vertical::Center),
                     )
                     .on_press(close_msg)
                     .padding(iced::Padding::ZERO)

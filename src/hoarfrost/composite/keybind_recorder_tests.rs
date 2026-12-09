@@ -501,12 +501,14 @@ fn published_boxes<Message, Theme, Renderer: renderer::Renderer>(
 /// The boxes of the trailing `[× Clear]` button, recovered from the tree rather
 /// than hard-coded, so the hit test survives a padding change.
 fn clear_boxes(published: &[Candidate]) -> Vec<Rectangle> {
-    published
+    let mut boxes: Vec<Rectangle> = published
         .iter()
         .filter(|candidate| candidate.kind == KIND_CONTAINER)
         .map(|candidate| candidate.bounds)
         .filter(|bounds| bounds.width == CLEAR_BUTTON_SIZE && bounds.height == CLEAR_BUTTON_SIZE)
-        .collect()
+        .collect();
+    boxes.dedup();
+    boxes
 }
 
 /// The recorder's own input band.
@@ -1009,5 +1011,74 @@ fn test_listening_and_conflict_states_repaint_the_input() {
     assert!(
         conflict.has_ink(below),
         "the conflict warning paints below the input where the user can read it"
+    );
+}
+
+#[test]
+fn test_keybind_recorder_clear_icon_alignment_regression() {
+    use crate::test_helpers::SURFACE_TOLERANCE;
+
+    let palette = Palette::dark();
+    let model = KeybindRecorderModel::new().with_chord(Some(ctrl_p()));
+    let mut harness = Harness::headless({
+        let m = model.clone();
+        move || wired(m.clone()).into()
+    });
+    let candidates = harness.candidates();
+    let mut clears = clear_boxes(&candidates);
+    clears.dedup();
+    assert_eq!(clears.len(), 1, "must publish the 24x24 clear button");
+    let slot = clears[0];
+
+    let text_in_clear = candidates.iter().any(|c| {
+        c.kind == crate::test_helpers::KIND_TEXT
+            && c.bounds.x >= slot.x - 1.0
+            && c.bounds.x + c.bounds.width <= slot.x + slot.width + 1.0
+            && c.bounds.y >= slot.y - 1.0
+            && c.bounds.y + c.bounds.height <= slot.y + slot.height + 1.0
+    });
+    assert!(
+        !text_in_clear,
+        "clear button must render a VectorIcon::Close element rather than a text glyph"
+    );
+
+    let mut capture = Capture::new();
+    let frame = capture.frame(Size::new(400.0, 60.0), wired(model).into());
+    let mask = frame.mask_against(palette.surface_code, SURFACE_TOLERANCE);
+    let scale = frame.scale();
+    let phys = frame.physical_size();
+
+    let x0 = ((slot.x + 1.0) * scale).ceil().max(0.0) as u32;
+    let y0 = ((slot.y + 1.0) * scale).ceil().max(0.0) as u32;
+    let x1 = ((slot.x + slot.width - 1.0) * scale).floor().max(0.0) as u32;
+    let y1 = ((slot.y + slot.height - 1.0) * scale).floor().max(0.0) as u32;
+    let (mut min_x, mut min_y, mut max_x, mut max_y, mut count) =
+        (u32::MAX, u32::MAX, 0u32, 0u32, 0usize);
+    for py in y0..y1.min(phys.height) {
+        for px in x0..x1.min(phys.width) {
+            if mask[(py * phys.width + px) as usize] {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px);
+                max_y = max_y.max(py);
+                count += 1;
+            }
+        }
+    }
+    assert!(
+        count >= 12,
+        "clear button must paint visible vector icon ink (got {count}px)"
+    );
+    let cx = (min_x as f32 + max_x as f32 + 1.0) / (2.0 * scale);
+    let cy = (min_y as f32 + max_y as f32 + 1.0) / (2.0 * scale);
+    assert!(
+        (cx - slot.center_x()).abs() <= 0.75,
+        "clear icon center_x {cx:.2} drifted from slot {:.2}",
+        slot.center_x()
+    );
+    assert!(
+        (cy - slot.center_y()).abs() <= 0.75,
+        "clear icon center_y {cy:.2} drifted from slot {:.2}",
+        slot.center_y()
     );
 }

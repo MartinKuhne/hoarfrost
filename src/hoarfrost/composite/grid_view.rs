@@ -33,6 +33,7 @@ use crate::composite::Icon;
 use crate::composite::tree_view::TreeSelectionMode;
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
 use iced::advanced::text::{self as text_core, LineHeight};
@@ -935,23 +936,14 @@ where
                     cb_bg,
                 );
 
-                if is_selected {
-                    renderer.fill_text(
-                        text_core::Text {
-                            content: GLYPH_CHECK.to_string(),
-                            bounds: cb_rect.size(),
-                            size: Pixels(typography::CAPTION.size),
-                            line_height: LineHeight::Absolute(Pixels(CHECKBOX_SIZE)),
-                            font: renderer.default_font(),
-                            align_x: text_core::Alignment::Center,
-                            align_y: alignment::Vertical::Center,
-                            shaping: text_core::Shaping::default(),
-                            wrapping: text_core::Wrapping::None,
-                        },
-                        cb_rect.center(),
-                        palette.surface_base,
-                        *viewport,
-                    );
+                if is_selected && let Some(check_icon) = VectorIcon::from_glyph(GLYPH_CHECK) {
+                    let check_box = Rectangle {
+                        x: cb_rect.x + (cb_rect.width - size::ICON_SM) / 2.0,
+                        y: cb_rect.y + (cb_rect.height - size::ICON_SM) / 2.0,
+                        width: size::ICON_SM,
+                        height: size::ICON_SM,
+                    };
+                    vector_icon::draw_icon(renderer, check_icon, check_box, palette.surface_base);
                 }
             }
 
@@ -964,29 +956,34 @@ where
                     width: ICON_SIZE,
                     height: ICON_SIZE,
                 };
+                let icon_color = if is_disabled {
+                    palette.text_disabled
+                } else if is_selected {
+                    palette.accent_text
+                } else {
+                    palette.text_primary
+                };
 
-                renderer.fill_text(
-                    text_core::Text {
-                        content: icon.0.clone(),
-                        bounds: icon_rect.size(),
-                        size: Pixels(ICON_SIZE),
-                        line_height: LineHeight::Absolute(Pixels(ICON_SIZE)),
-                        font: renderer.default_font(),
-                        align_x: text_core::Alignment::Center,
-                        align_y: alignment::Vertical::Center,
-                        shaping: text_core::Shaping::default(),
-                        wrapping: text_core::Wrapping::None,
-                    },
-                    icon_rect.center(),
-                    if is_disabled {
-                        palette.text_disabled
-                    } else if is_selected {
-                        palette.accent_text
-                    } else {
-                        palette.text_primary
-                    },
-                    *viewport,
-                );
+                if let Some(vi) = VectorIcon::from_glyph(&icon.0) {
+                    vector_icon::draw_icon(renderer, vi, icon_rect, icon_color);
+                } else {
+                    renderer.fill_text(
+                        text_core::Text {
+                            content: icon.0.clone(),
+                            bounds: icon_rect.size(),
+                            size: Pixels(ICON_SIZE),
+                            line_height: LineHeight::Absolute(Pixels(ICON_SIZE)),
+                            font: renderer.default_font(),
+                            align_x: text_core::Alignment::Center,
+                            align_y: alignment::Vertical::Center,
+                            shaping: text_core::Shaping::Advanced,
+                            wrapping: text_core::Wrapping::None,
+                        },
+                        icon_rect.center(),
+                        icon_color,
+                        *viewport,
+                    );
+                }
 
                 content_y += ICON_SIZE + space::SM;
             } else {

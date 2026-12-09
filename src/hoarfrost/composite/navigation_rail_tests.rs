@@ -2362,3 +2362,132 @@ fn a_scrolled_row_paints_over_the_header_because_quads_are_not_clipped() {
          clip rect reaches `fill_text` only, so `fill_quad` bleeds above the band",
     );
 }
+
+#[test]
+fn toggle_and_destination_vector_icons_center_on_row_midline_in_both_modes() {
+    let palette = Palette::dark();
+    let mut capture = Capture::new();
+
+    let top = vec![
+        NavDestination::new(PaneId::Files, "Documents", Icon::new("🗎")),
+        NavDestination::new(PaneId::Search, "Tasks", Icon::new("☑")),
+        NavDestination::new(PaneId::SourceControl, "Search", Icon::new("🔍"))
+            .with_badge(BadgeModel::count(7)),
+        NavDestination::new(PaneId::Debug, "Custom", Icon::new("A")),
+    ];
+    let bottom = vec![
+        NavDestination::new(PaneId::Settings, "Settings", Icon::new("⚙")),
+        NavDestination::new(PaneId::Help, "Help", Icon::new("❓")),
+    ];
+
+    let measure_bbox = |frame: &crate::test_helpers::Frame, rect: Rectangle, bg: iced::Color| {
+        let mask = frame.mask_against(bg, SURFACE_TOLERANCE);
+        let scale = frame.scale();
+        let phys = frame.physical_size();
+        let x0 = (rect.x * scale).ceil() as u32;
+        let y0 = (rect.y * scale).ceil() as u32;
+        let x1 = ((rect.x + rect.width) * scale).floor() as u32;
+        let y1 = ((rect.y + rect.height) * scale).floor() as u32;
+        let mut min_x = u32::MAX;
+        let mut min_y = u32::MAX;
+        let mut max_x = 0u32;
+        let mut max_y = 0u32;
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                }
+            }
+        }
+        assert!(
+            min_x <= max_x && min_y <= max_y,
+            "expected painted ink inside {rect:?}"
+        );
+        Rectangle::new(
+            Point::new(min_x as f32 / scale, min_y as f32 / scale),
+            Size::new(
+                (max_x - min_x + 1) as f32 / scale,
+                (max_y - min_y + 1) as f32 / scale,
+            ),
+        )
+    };
+
+    for expanded in [true, false] {
+        let width = if expanded {
+            EXPANDED_DEFAULT_WIDTH
+        } else {
+            COMPACT_WIDTH
+        };
+        let viewport = Size::new(width, 400.0);
+        let model = NavigationRailModel::new(top.clone(), bottom.clone(), PaneId::Files)
+            .with_expanded(expanded);
+        let frame = capture.frame(viewport, paintable(model));
+
+        // 1. Hamburger toggle icon in top 36px header row
+        let toggle_rect =
+            Rectangle::new(Point::new(10.0, 4.0), Size::new(TOGGLE_SIZE, TOGGLE_SIZE));
+        let toggle_ink = measure_bbox(&frame, toggle_rect, palette.surface_raised);
+        assert!(
+            (toggle_ink.center_y() - ROW_HEIGHT / 2.0).abs() <= 0.75,
+            "expanded={expanded}: toggle icon center_y {:.2} drifted from header midline {:.2}",
+            toggle_ink.center_y(),
+            ROW_HEIGHT / 2.0
+        );
+        assert!(
+            (toggle_ink.center_x() - toggle_rect.center_x()).abs() <= 0.75,
+            "expanded={expanded}: toggle icon center_x {:.2} drifted from toggle center_x {:.2}",
+            toggle_ink.center_x(),
+            toggle_rect.center_x()
+        );
+
+        // 2. Vector destination rows (top rows 0..3 and bottom rows at y=328, y=364)
+        let icon_x = if expanded {
+            space::MD
+        } else {
+            (COMPACT_WIDTH - ICON_SIZE) / 2.0
+        };
+        let row_specs = [
+            ("Documents 🗎", ROW_HEIGHT, palette.surface_active),
+            ("Tasks ☑", ROW_HEIGHT * 2.0, palette.surface_raised),
+            ("Search 🔍", ROW_HEIGHT * 3.0, palette.surface_raised),
+            (
+                "Settings ⚙",
+                400.0 - ROW_HEIGHT * 2.0,
+                palette.surface_raised,
+            ),
+            ("Help ❓", 400.0 - ROW_HEIGHT, palette.surface_raised),
+        ];
+
+        for (name, row_y, row_bg) in row_specs {
+            let row_mid_y = row_y + ROW_HEIGHT / 2.0;
+            let icon_slot = Rectangle::new(
+                Point::new(icon_x, row_y + (ROW_HEIGHT - ICON_SIZE) / 2.0),
+                Size::new(ICON_SIZE, ICON_SIZE),
+            );
+            let icon_ink = measure_bbox(&frame, icon_slot, row_bg);
+            assert!(
+                (icon_ink.center_y() - row_mid_y).abs() <= 0.75,
+                "expanded={expanded} [{name}]: icon center_y {:.2} drifted from row midline {:.2}",
+                icon_ink.center_y(),
+                row_mid_y
+            );
+
+            if expanded {
+                let label_slot = Rectangle::new(
+                    Point::new(icon_x + ICON_SIZE + space::SM, row_y + 2.0),
+                    Size::new(90.0, ROW_HEIGHT - 4.0),
+                );
+                let label_ink = measure_bbox(&frame, label_slot, row_bg);
+                assert!(
+                    (icon_ink.center_y() - label_ink.center_y()).abs() <= 1.25,
+                    "expanded [{name}]: icon center_y {:.2} drifted from label ink center_y {:.2}",
+                    icon_ink.center_y(),
+                    label_ink.center_y()
+                );
+            }
+        }
+    }
+}

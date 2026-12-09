@@ -1844,3 +1844,136 @@ fn test_a_row_with_no_stars_and_a_row_that_ignores_the_pointer_paint_nothing() {
         "a read-only row must not repaint under the pointer"
     );
 }
+
+fn rating_region_ink(
+    frame: &crate::test_helpers::Frame,
+    region: Rectangle,
+    bg: Color,
+    scale: f32,
+) -> Option<Rectangle> {
+    let bg_rgb = [
+        (bg.r * 255.0).round() as i32,
+        (bg.g * 255.0).round() as i32,
+        (bg.b * 255.0).round() as i32,
+    ];
+    let x0 = (region.x * scale).round().max(0.0) as u32;
+    let y0 = (region.y * scale).round().max(0.0) as u32;
+    let x1 = ((region.x + region.width) * scale)
+        .round()
+        .min(frame.physical_size().width as f32) as u32;
+    let y1 = ((region.y + region.height) * scale)
+        .round()
+        .min(frame.physical_size().height as f32) as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let p = frame.pixel(px as f32 / scale, py as f32 / scale);
+            let delta = (p[0] as i32 - bg_rgb[0])
+                .abs()
+                .max((p[1] as i32 - bg_rgb[1]).abs())
+                .max((p[2] as i32 - bg_rgb[2]).abs());
+            if delta > 6 {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px + 1);
+                max_y = max_y.max(py + 1);
+            }
+        }
+    }
+
+    if max_x == 0 || max_y == 0 {
+        return None;
+    }
+
+    Some(Rectangle::new(
+        Point::new(min_x as f32 / scale, min_y as f32 / scale),
+        Size::new(
+            (max_x - min_x) as f32 / scale,
+            (max_y - min_y) as f32 / scale,
+        ),
+    ))
+}
+
+#[test]
+fn test_rating_stars_full_half_and_empty_are_centered_inside_slots() {
+    const SCALE: f32 = 4.0;
+    const PROBE_BG: Color = Color {
+        r: 1.0,
+        g: 0.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let viewport = Size::new(160.0, 80.0);
+    let origin = Point::new(20.0, 20.0);
+    let row_bounds = Rectangle::new(
+        origin,
+        Size::new(total_rating_width(3), size::HIT_TARGET_MIN),
+    );
+
+    let model = RatingModel::new(3)
+        .with_step(RatingStep::Half)
+        .with_value(Some(1.5));
+    let el: Element<'_, ()> = iced::widget::column![
+        iced::widget::Space::new().height(Length::Fixed(origin.y)),
+        iced::widget::row![
+            iced::widget::Space::new().width(Length::Fixed(origin.x)),
+            rating_control::<()>(model),
+        ],
+    ]
+    .into();
+
+    let mut capture = crate::test_helpers::Capture::new();
+    let frame = capture.frame_at(viewport, SCALE, PROBE_BG, el);
+
+    let above = Rectangle::new(Point::ORIGIN, Size::new(viewport.width, origin.y - 0.5));
+    let left = Rectangle::new(Point::ORIGIN, Size::new(origin.x - 0.5, viewport.height));
+    assert!(
+        rating_region_ink(&frame, above, PROBE_BG, SCALE).is_none(),
+        "rating star ink escaped above its 24x24 slot"
+    );
+    assert!(
+        rating_region_ink(&frame, left, PROBE_BG, SCALE).is_none(),
+        "rating star ink escaped left of its 24x24 slot"
+    );
+
+    for (idx, kind) in [(0, "full"), (1, "half"), (2, "empty")] {
+        let slot = star_slot_bounds(row_bounds, idx);
+        let ink = rating_region_ink(&frame, slot, PROBE_BG, SCALE)
+            .unwrap_or_else(|| panic!("{kind} star in slot {idx} painted no ink"));
+        assert!(
+            (ink.center_x() - slot.center_x()).abs() <= 1.0,
+            "{kind} star x center {:.2} drifted from slot center {:.2}",
+            ink.center_x(),
+            slot.center_x()
+        );
+        assert!(
+            (ink.center_y() - slot.center_y()).abs() <= 1.0,
+            "{kind} star y center {:.2} drifted from slot center {:.2}",
+            ink.center_y(),
+            slot.center_y()
+        );
+    }
+
+    let half_slot = star_slot_bounds(row_bounds, 1);
+    let left_half = Rectangle::new(
+        half_slot.position(),
+        Size::new(half_slot.width / 2.0, half_slot.height),
+    );
+    let right_half = Rectangle::new(
+        Point::new(half_slot.center_x(), half_slot.y),
+        Size::new(half_slot.width / 2.0, half_slot.height),
+    );
+    assert!(
+        rating_region_ink(&frame, left_half, PROBE_BG, SCALE).is_some(),
+        "half star must paint filled star ink in left half"
+    );
+    assert!(
+        rating_region_ink(&frame, right_half, PROBE_BG, SCALE).is_some(),
+        "half star must paint empty star ink in right half"
+    );
+}

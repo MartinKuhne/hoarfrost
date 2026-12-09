@@ -503,3 +503,191 @@ fn test_headless_draw_when_hidden_and_when_shown() {
         &viewport,
     );
 }
+
+#[test]
+fn test_tooltip_label_and_shortcut_ink_are_vertically_centered_in_card() {
+    let viewport = Size::new(260.0, 160.0);
+    let palette = Palette::dark();
+    let style = TooltipStyle::resolve(&palette);
+
+    let region_ink =
+        |frame: &crate::test_helpers::Frame, region: Rectangle, bg: Color| -> Option<Rectangle> {
+            let scale = frame.scale();
+            let bg_rgb = [
+                (bg.r * 255.0).round() as i32,
+                (bg.g * 255.0).round() as i32,
+                (bg.b * 255.0).round() as i32,
+            ];
+            let x0 = (region.x * scale).round().max(0.0) as u32;
+            let y0 = (region.y * scale).round().max(0.0) as u32;
+            let x1 = ((region.x + region.width) * scale)
+                .round()
+                .min(frame.physical_size().width as f32) as u32;
+            let y1 = ((region.y + region.height) * scale)
+                .round()
+                .min(frame.physical_size().height as f32) as u32;
+
+            let mut min_x = u32::MAX;
+            let mut min_y = u32::MAX;
+            let mut max_x = 0u32;
+            let mut max_y = 0u32;
+
+            for py in y0..y1 {
+                for px in x0..x1 {
+                    let p = frame.pixel(px as f32 / scale, py as f32 / scale);
+                    let delta = (p[0] as i32 - bg_rgb[0])
+                        .abs()
+                        .max((p[1] as i32 - bg_rgb[1]).abs())
+                        .max((p[2] as i32 - bg_rgb[2]).abs());
+                    if delta > 6 {
+                        min_x = min_x.min(px);
+                        min_y = min_y.min(py);
+                        max_x = max_x.max(px + 1);
+                        max_y = max_y.max(py + 1);
+                    }
+                }
+            }
+
+            if max_x == 0 || max_y == 0 {
+                return None;
+            }
+            Some(Rectangle::new(
+                Point::new(min_x as f32 / scale, min_y as f32 / scale),
+                Size::new(
+                    (max_x - min_x) as f32 / scale,
+                    (max_y - min_y) as f32 / scale,
+                ),
+            ))
+        };
+
+    let region_matching = |frame: &crate::test_helpers::Frame,
+                           region: Rectangle,
+                           target: Color|
+     -> Option<Rectangle> {
+        let scale = frame.scale();
+        let target_rgb = [
+            (target.r * 255.0).round() as i32,
+            (target.g * 255.0).round() as i32,
+            (target.b * 255.0).round() as i32,
+        ];
+        let x0 = (region.x * scale).round().max(0.0) as u32;
+        let y0 = (region.y * scale).round().max(0.0) as u32;
+        let x1 = ((region.x + region.width) * scale)
+            .round()
+            .min(frame.physical_size().width as f32) as u32;
+        let y1 = ((region.y + region.height) * scale)
+            .round()
+            .min(frame.physical_size().height as f32) as u32;
+
+        let mut min_x = u32::MAX;
+        let mut min_y = u32::MAX;
+        let mut max_x = 0u32;
+        let mut max_y = 0u32;
+
+        for py in y0..y1 {
+            for px in x0..x1 {
+                let p = frame.pixel(px as f32 / scale, py as f32 / scale);
+                let delta = (p[0] as i32 - target_rgb[0])
+                    .abs()
+                    .max((p[1] as i32 - target_rgb[1]).abs())
+                    .max((p[2] as i32 - target_rgb[2]).abs());
+                if delta <= 6 {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px + 1);
+                    max_y = max_y.max(py + 1);
+                }
+            }
+        }
+
+        if max_x == 0 || max_y == 0 {
+            return None;
+        }
+        Some(Rectangle::new(
+            Point::new(min_x as f32 / scale, min_y as f32 / scale),
+            Size::new(
+                (max_x - min_x) as f32 / scale,
+                (max_y - min_y) as f32 / scale,
+            ),
+        ))
+    };
+
+    let hover_pt = Point::new(50.0, 50.0);
+    let mut cap = crate::test_helpers::Capture::new();
+
+    // Render after pointer_enter event so the tooltip card is shown.
+    let el_shown: Element<'_, ()> = iced::widget::column![
+        iced::widget::Space::new().height(Length::Fixed(40.0)),
+        iced::widget::row![
+            iced::widget::Space::new().width(Length::Fixed(40.0)),
+            Tooltip::new(
+                DummyWidget::new(80.0, 32.0),
+                TooltipContent::with_shortcut("HH", "HH"),
+            )
+            .with_delay(Duration::ZERO)
+            .with_palette(palette),
+        ],
+    ]
+    .into();
+    let shown = cap.frame_after_at(
+        viewport,
+        el_shown,
+        &[crate::test_helpers::moved(hover_pt)],
+        mouse::Cursor::Available(hover_pt),
+    );
+
+    let full = Rectangle::new(Point::ORIGIN, viewport);
+    let card_rect = region_matching(&shown, full, style.background)
+        .expect("shown tooltip must paint its overlay card");
+
+    // Check that no text ink escaped above the tooltip card's top border.
+    let above_card = Rectangle::new(
+        Point::new(card_rect.x, 0.0),
+        Size::new(card_rect.width, (card_rect.y - 2.0).max(0.0)),
+    );
+    assert!(
+        region_ink(&shown, above_card, Color::BLACK).is_none(),
+        "tooltip text ink escaped above the card's top border (card_rect={card_rect:?})"
+    );
+
+    // Inset horizontally past the 4px corner radius so rounded border corners
+    // cannot masquerade as text ink inside the scan window.
+    let interior = Rectangle::new(
+        Point::new(card_rect.x + 5.0, card_rect.y + 1.0),
+        Size::new(
+            (card_rect.width - 10.0).max(0.0),
+            (card_rect.height - 2.0).max(0.0),
+        ),
+    );
+    let mid_x = card_rect.center_x();
+
+    let left_region = Rectangle::new(
+        interior.position(),
+        Size::new((mid_x - interior.x).max(0.0), interior.height),
+    );
+    let right_region = Rectangle::new(
+        Point::new(mid_x, interior.y),
+        Size::new(
+            (interior.x + interior.width - mid_x).max(0.0),
+            interior.height,
+        ),
+    );
+
+    let label_ink = region_ink(&shown, left_region, style.background)
+        .expect("shown tooltip must paint primary label ink inside card");
+    let shortcut_ink = region_ink(&shown, right_region, style.background)
+        .expect("shown tooltip must paint shortcut ink inside card");
+
+    assert!(
+        (label_ink.center_y() - card_rect.center_y()).abs() <= 1.0,
+        "tooltip label y center {:.2} drifted from card center {:.2}",
+        label_ink.center_y(),
+        card_rect.center_y()
+    );
+    assert!(
+        (shortcut_ink.center_y() - card_rect.center_y()).abs() <= 1.0,
+        "tooltip shortcut y center {:.2} drifted from card center {:.2}",
+        shortcut_ink.center_y(),
+        card_rect.center_y()
+    );
+}

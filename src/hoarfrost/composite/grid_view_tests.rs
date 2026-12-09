@@ -1435,3 +1435,105 @@ fn test_the_tile_states_paint_four_different_pictures() {
         "a tile with no preview icon moves its title up into the icon's place",
     );
 }
+
+#[test]
+fn checkbox_tick_and_tile_preview_vector_icons_center_in_their_slots() {
+    let viewport = Size::new(400.0, 280.0);
+    let palette = Palette::dark();
+    let tiles = vec![
+        GridTile::new(0usize, "Tile 0")
+            .subtitle("Sub 0")
+            .preview_icon(Icon::new("▤")),
+        GridTile::new(1usize, "Tile 1")
+            .subtitle("Sub 1")
+            .preview_icon(Icon::new("▤")),
+    ];
+    let mut model = GridViewModel::new(tiles).selection_mode(TreeSelectionMode::ExtendedMulti);
+    model.select_single(1);
+
+    let tile0 = tile_at(&model, 400.0, 0);
+    let tile1 = tile_at(&model, 400.0, 1);
+
+    let mut capture = Capture::new();
+    let frame = capture.frame::<GridMsg>(viewport, grid_view(model, 400.0).into());
+
+    let bbox_against = |rect: Rectangle, bg: Color| -> Rectangle {
+        let mask = frame.mask_against(bg, SURFACE_TOLERANCE);
+        let scale = frame.scale();
+        let phys = frame.physical_size();
+        let x0 = (rect.x * scale).ceil() as u32;
+        let y0 = (rect.y * scale).ceil() as u32;
+        let x1 = ((rect.x + rect.width) * scale).floor() as u32;
+        let y1 = ((rect.y + rect.height) * scale).floor() as u32;
+        let mut min_x = u32::MAX;
+        let mut min_y = u32::MAX;
+        let mut max_x = 0u32;
+        let mut max_y = 0u32;
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                }
+            }
+        }
+        assert!(
+            min_x <= max_x && min_y <= max_y,
+            "expected painted icon ink inside {rect:?}"
+        );
+        Rectangle::new(
+            Point::new(min_x as f32 / scale, min_y as f32 / scale),
+            Size::new(
+                (max_x - min_x + 1) as f32 / scale,
+                (max_y - min_y + 1) as f32 / scale,
+            ),
+        )
+    };
+
+    // 1. Selected tile 1's 16x16 checkbox tick (`✓`) painted over `accent_border`
+    let cb_rect = Rectangle::new(
+        Point::new(tile1.x + CHECKBOX_INSET, tile1.y + CHECKBOX_INSET),
+        Size::new(CHECKBOX_SIZE, CHECKBOX_SIZE),
+    );
+    let cb_inner = Rectangle::new(
+        Point::new(cb_rect.x + 2.0, cb_rect.y + 2.0),
+        Size::new(CHECKBOX_SIZE - 4.0, CHECKBOX_SIZE - 4.0),
+    );
+    let tick_ink = bbox_against(cb_inner, palette.accent_border);
+    assert!(
+        (tick_ink.center_x() - cb_rect.center_x()).abs() <= 0.75,
+        "checkbox tick center_x {:.2} drifted from cb_rect center_x {:.2}",
+        tick_ink.center_x(),
+        cb_rect.center_x()
+    );
+    assert!(
+        (tick_ink.center_y() - cb_rect.center_y()).abs() <= 0.75,
+        "checkbox tick center_y {:.2} drifted from cb_rect center_y {:.2}",
+        tick_ink.center_y(),
+        cb_rect.center_y()
+    );
+
+    // 2. Unselected tile 0's 24x24 preview icon (`▤`) painted over `surface_raised`
+    let icon_rect = Rectangle::new(
+        Point::new(
+            tile0.x + (tile0.width - ICON_SIZE) / 2.0,
+            tile0.y + TILE_PADDING + space::XS,
+        ),
+        Size::new(ICON_SIZE, ICON_SIZE),
+    );
+    let preview_ink = bbox_against(icon_rect, palette.surface_raised);
+    assert!(
+        (preview_ink.center_x() - icon_rect.center_x()).abs() <= 0.75,
+        "tile preview icon center_x {:.2} drifted from icon_rect center_x {:.2}",
+        preview_ink.center_x(),
+        icon_rect.center_x()
+    );
+    assert!(
+        (preview_ink.center_y() - icon_rect.center_y()).abs() <= 0.75,
+        "tile preview icon center_y {:.2} drifted from icon_rect center_y {:.2}",
+        preview_ink.center_y(),
+        icon_rect.center_y()
+    );
+}
