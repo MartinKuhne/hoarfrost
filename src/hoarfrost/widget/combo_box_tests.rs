@@ -2154,3 +2154,163 @@ fn the_select_builder_function_is_the_constructor_under_another_name() {
         "a palette the host supplied must reach the field the draw path reads"
     );
 }
+
+fn combo_region_ink(
+    frame: &crate::test_helpers::Frame,
+    region: Rectangle,
+    bg: Color,
+    scale: f32,
+) -> Option<Rectangle> {
+    let bg_rgb = [
+        (bg.r * 255.0).round() as i32,
+        (bg.g * 255.0).round() as i32,
+        (bg.b * 255.0).round() as i32,
+    ];
+    let x0 = (region.x * scale).round().max(0.0) as u32;
+    let y0 = (region.y * scale).round().max(0.0) as u32;
+    let x1 = ((region.x + region.width) * scale)
+        .round()
+        .min(frame.physical_size().width as f32) as u32;
+    let y1 = ((region.y + region.height) * scale)
+        .round()
+        .min(frame.physical_size().height as f32) as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let p = frame.pixel(px as f32 / scale, py as f32 / scale);
+            let delta = (p[0] as i32 - bg_rgb[0])
+                .abs()
+                .max((p[1] as i32 - bg_rgb[1]).abs())
+                .max((p[2] as i32 - bg_rgb[2]).abs());
+            if delta > 6 {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px + 1);
+                max_y = max_y.max(py + 1);
+            }
+        }
+    }
+
+    if max_x == 0 || max_y == 0 {
+        return None;
+    }
+
+    Some(Rectangle::new(
+        Point::new(min_x as f32 / scale, min_y as f32 / scale),
+        Size::new(
+            (max_x - min_x) as f32 / scale,
+            (max_y - min_y) as f32 / scale,
+        ),
+    ))
+}
+
+#[test]
+fn test_select_and_combobox_trigger_ink_are_vertically_centered() {
+    const SCALE: f32 = 4.0;
+    const PROBE_BG: Color = Color {
+        r: 1.0,
+        g: 0.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let viewport = Size::new(240.0, 80.0);
+    let trigger = Rectangle::new(Point::new(20.0, 20.0), Size::new(160.0, HEIGHT_STANDARD));
+    let val = value_bounds(trigger);
+    let slot = trailing_slot_bounds(trigger);
+    let chev = chevron_bounds(trigger);
+    let palette = Palette::dark();
+    let trigger_bg = resolve_trigger(
+        VisualState {
+            base: BaseState::Rest,
+            focused: false,
+        },
+        &palette,
+    )
+    .background;
+
+    let opts = vec![String::from("HH")];
+    let mut cap = crate::test_helpers::Capture::new();
+
+    let select_el: Element<'_, PickMsg> = iced::widget::column![
+        iced::widget::Space::new().height(Length::Fixed(20.0)),
+        iced::widget::row![
+            iced::widget::Space::new().width(Length::Fixed(20.0)),
+            Select::new(&opts, Some(&opts[0]), PickMsg::Chosen).with_width(Length::Fixed(160.0)),
+        ],
+    ]
+    .into();
+
+    let select_frame = cap.frame_at(viewport, SCALE, PROBE_BG, select_el);
+
+    let above = Rectangle::new(Point::ORIGIN, Size::new(viewport.width, 19.5));
+    assert!(
+        combo_region_ink(&select_frame, above, PROBE_BG, SCALE).is_none(),
+        "Select label or chevron ink escaped above top border"
+    );
+
+    let label_region = Rectangle::new(
+        Point::new(val.x, trigger.y + 2.0),
+        Size::new(val.width, trigger.height - 4.0),
+    );
+    let label_ink = combo_region_ink(&select_frame, label_region, trigger_bg, SCALE)
+        .expect("Select must paint its selected label inside value_bounds");
+    assert!(
+        (label_ink.center_y() - trigger.center_y()).abs() <= 1.0,
+        "Select label y center {:.2} drifted from trigger midline {:.2}",
+        label_ink.center_y(),
+        trigger.center_y()
+    );
+
+    let chev_region = Rectangle::new(
+        Point::new(slot.x + 1.0, trigger.y + 2.0),
+        Size::new(slot.width - 3.0, trigger.height - 4.0),
+    );
+    let chev_ink = combo_region_ink(&select_frame, chev_region, trigger_bg, SCALE)
+        .expect("Select must paint its chevron inside trailing_slot_bounds");
+    assert!(
+        (chev_ink.center_x() - chev.center_x()).abs() <= 0.75,
+        "Select chevron x center {:.2} drifted from chevron_bounds center {:.2}",
+        chev_ink.center_x(),
+        chev.center_x()
+    );
+    assert!(
+        (chev_ink.center_y() - chev.center_y()).abs() <= 0.75,
+        "Select chevron y center {:.2} drifted from chevron_bounds center {:.2}",
+        chev_ink.center_y(),
+        chev.center_y()
+    );
+
+    let combo_items = vec![SelectOption::new("hh", "HH")];
+    let combo_model = ComboBoxModel::new(combo_items, "HH").with_selected("hh");
+    let combo_el: Element<'_, ComboMsg> = iced::widget::column![
+        iced::widget::Space::new().height(Length::Fixed(20.0)),
+        iced::widget::row![
+            iced::widget::Space::new().width(Length::Fixed(20.0)),
+            ComboBox::new(&combo_model)
+                .with_width(Length::Fixed(160.0))
+                .on_toggle_open(ComboMsg::Toggle),
+        ],
+    ]
+    .into();
+    let combo_frame = cap.frame_at(viewport, SCALE, PROBE_BG, combo_el);
+    let combo_chev_region = Rectangle::new(
+        Point::new(
+            trigger.x + trigger.width - HORIZONTAL_PADDING - TRAILING_SLOT,
+            trigger.y + 2.0,
+        ),
+        Size::new(TRAILING_SLOT, trigger.height - 4.0),
+    );
+    let combo_chev_ink = combo_region_ink(&combo_frame, combo_chev_region, trigger_bg, SCALE)
+        .expect("ComboBox must paint its trigger chevron");
+    assert!(
+        (combo_chev_ink.center_y() - trigger.center_y()).abs() <= 0.75,
+        "ComboBox trigger chevron y center {:.2} drifted from midline {:.2}",
+        combo_chev_ink.center_y(),
+        trigger.center_y()
+    );
+}

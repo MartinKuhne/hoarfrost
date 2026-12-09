@@ -406,13 +406,18 @@ impl iced::advanced::widget::Operation<Vec<String>> for TextCollector {
 fn test_pinned_tab_omits_close_button() {
     use crate::test_helpers::Harness;
 
-    #[allow(dead_code)]
-    #[derive(Clone, Debug)]
+    #[derive(Clone, Debug, PartialEq, Eq)]
     enum Msg {
         Close(String),
     }
 
-    // Unpinned tab: close button "×" is rendered
+    let is_close_button_box = |c: &crate::test_helpers::Candidate| {
+        c.kind == "container"
+            && (c.bounds.width - CLOSE_BUTTON_SIZE).abs() < 0.1
+            && (c.bounds.height - CLOSE_BUTTON_SIZE).abs() < 0.1
+    };
+
+    // Unpinned tab: 24x24 vector close button is rendered and triggers Close on click
     let model_unpinned = TabStripModel {
         tabs: vec![TabItem::new("unpinned", "Unpinned Tab").with_pinned(false)],
         active_id: Some("unpinned".to_string()),
@@ -424,15 +429,20 @@ fn test_pinned_tab_omits_close_button() {
             .into();
         el
     });
-    let texts_unpinned = harness_unpinned
-        .run(Box::new(TextCollector(Vec::new())))
-        .expect("text collector returns collected texts");
-    assert!(
-        texts_unpinned.iter().any(|t| t == "×"),
-        "unpinned tab must render close button '×'"
+    let close_box = harness_unpinned
+        .candidates()
+        .into_iter()
+        .find(is_close_button_box)
+        .expect("unpinned tab must render its 24x24 vector close button");
+    harness_unpinned.press(close_box.bounds.center());
+    let emitted = harness_unpinned.release(close_box.bounds.center());
+    assert_eq!(
+        emitted,
+        vec![Msg::Close("unpinned".to_string())],
+        "clicking the unpinned close button must emit Msg::Close"
     );
 
-    // Pinned tab: close button "×" is omitted
+    // Pinned tab: 24x24 close button is omitted
     let model_pinned = TabStripModel {
         tabs: vec![TabItem::new("pinned", "Pinned Tab").with_pinned(true)],
         active_id: Some("pinned".to_string()),
@@ -442,12 +452,12 @@ fn test_pinned_tab_omits_close_button() {
         let el: Element<'_, Msg> = TabStrip::new(&model_pinned).on_close_tab(Msg::Close).into();
         el
     });
-    let texts_pinned = harness_pinned
-        .run(Box::new(TextCollector(Vec::new())))
-        .expect("text collector returns collected texts");
     assert!(
-        !texts_pinned.iter().any(|t| t == "×"),
-        "pinned tab must omit close button '×'"
+        !harness_pinned
+            .candidates()
+            .into_iter()
+            .any(|c| is_close_button_box(&c)),
+        "pinned tab must omit close button"
     );
 }
 
@@ -621,4 +631,120 @@ fn test_tab_visual_attributes() {
     // 4. Inactive tab typography (Default Regular, §4.4.2)
     let inactive_font = resolve_tab_font(false);
     assert_eq!(inactive_font.weight, iced::Font::DEFAULT.weight);
+}
+
+#[test]
+fn test_close_button_paints_centered_vector_cross_and_tints_danger_on_hover() {
+    use crate::test_helpers::{Capture, Harness, SURFACE_TOLERANCE, moved, to_rgb};
+    use iced::{Point, Rectangle, Size, mouse};
+
+    #[allow(dead_code)]
+    #[derive(Clone, Debug)]
+    enum Msg {
+        Close(String),
+    }
+
+    let palette = Palette::dark();
+    let model = TabStripModel {
+        tabs: vec![TabItem::new("doc", "Document.md").with_pinned(false)],
+        active_id: Some("doc".to_string()),
+        mru_history: vec!["doc".to_string()],
+    };
+
+    let mut harness = Harness::headless(|| {
+        TabStrip::new(&model)
+            .with_palette(palette)
+            .on_close_tab(Msg::Close)
+            .into()
+    });
+    let texts = harness
+        .run(Box::new(TextCollector(Vec::new())))
+        .expect("text collector returns collected texts");
+    assert!(
+        !texts.iter().any(|t| t == "×"),
+        "tab close cross must render via VectorIcon::Close rather than font text '×', got {texts:?}"
+    );
+
+    let close_rect = harness
+        .candidates()
+        .into_iter()
+        .find(|c| {
+            c.kind == "container"
+                && (c.bounds.width - CLOSE_BUTTON_SIZE).abs() < 0.1
+                && (c.bounds.height - CLOSE_BUTTON_SIZE).abs() < 0.1
+        })
+        .expect("24x24 close button container must exist")
+        .bounds;
+
+    let viewport = Size::new(400.0, TAB_STRIP_HEIGHT);
+    let mut capture = Capture::new();
+    let rest_el: Element<'_, Msg> = TabStrip::new(&model)
+        .with_palette(palette)
+        .on_close_tab(Msg::Close)
+        .into();
+    let rest = capture.frame(viewport, rest_el);
+
+    let inner = Rectangle::new(
+        Point::new(close_rect.x + 2.0, close_rect.y + 2.0),
+        Size::new(close_rect.width - 4.0, close_rect.height - 4.0),
+    );
+    let mask = rest.mask_against(palette.surface_overlay, SURFACE_TOLERANCE);
+    let scale = rest.scale();
+    let phys = rest.physical_size();
+    let x0 = (inner.x * scale).ceil() as u32;
+    let y0 = (inner.y * scale).ceil() as u32;
+    let x1 = ((inner.x + inner.width) * scale).floor() as u32;
+    let y1 = ((inner.y + inner.height) * scale).floor() as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+    for py in y0..y1.min(phys.height) {
+        for px in x0..x1.min(phys.width) {
+            if mask[(py * phys.width + px) as usize] {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px);
+                max_y = max_y.max(py);
+            }
+        }
+    }
+    assert!(
+        min_x <= max_x && min_y <= max_y,
+        "close button must paint visible cross ink"
+    );
+    let ink_cx = (min_x as f32 + max_x as f32 + 1.0) / (2.0 * scale);
+    let ink_cy = (min_y as f32 + max_y as f32 + 1.0) / (2.0 * scale);
+    assert!(
+        (ink_cx - close_rect.center_x()).abs() <= 0.75,
+        "close cross center_x {ink_cx:.2} drifted from close button center_x {:.2}",
+        close_rect.center_x()
+    );
+    assert!(
+        (ink_cy - close_rect.center_y()).abs() <= 0.75,
+        "close cross center_y {ink_cy:.2} drifted from close button center_y {:.2}",
+        close_rect.center_y()
+    );
+
+    // Hovering the close button must tint the inherited vector icon to status_danger_text
+    let hover_el: Element<'_, Msg> = TabStrip::new(&model)
+        .with_palette(palette)
+        .on_close_tab(Msg::Close)
+        .into();
+    let hovered = capture.frame_after_at(
+        viewport,
+        hover_el,
+        &[
+            moved(close_rect.center()),
+            iced::Event::Window(iced::window::Event::RedrawRequested(
+                std::time::Instant::now(),
+            )),
+        ],
+        mouse::Cursor::Available(close_rect.center()),
+    );
+    assert!(
+        hovered.matching_count(inner, to_rgb(palette.status_danger_text), 24) >= 4,
+        "hovering the close button must tint the vector close icon with status_danger_text"
+    );
 }

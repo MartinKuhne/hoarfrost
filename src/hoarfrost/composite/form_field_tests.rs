@@ -419,3 +419,105 @@ fn a_caption_parts_value_carries_its_kind_through_a_clone() {
     assert_eq!(clone.kind, CaptionKind::Error);
     assert!(matches!(clone, CaptionParts { .. }));
 }
+
+#[test]
+fn validation_error_caption_draws_centered_vector_warning_icon_without_fallback_glyph_text() {
+    use crate::test_helpers::{Capture, Harness, PIXEL_SCALE, SURFACE_TOLERANCE};
+
+    struct CaptionTextCollector(Vec<String>);
+    impl iced::advanced::widget::Operation<Vec<String>> for CaptionTextCollector {
+        fn traverse(
+            &mut self,
+            operate: &mut dyn FnMut(&mut dyn iced::advanced::widget::Operation<Vec<String>>),
+        ) {
+            operate(self);
+        }
+        fn text(
+            &mut self,
+            _id: Option<&iced::advanced::widget::Id>,
+            _bounds: Rectangle,
+            value: &str,
+        ) {
+            self.0.push(value.to_owned());
+        }
+        fn finish(&self) -> iced::advanced::widget::operation::Outcome<Vec<String>> {
+            iced::advanced::widget::operation::Outcome::Some(self.0.clone())
+        }
+    }
+
+    let palette = Palette::dark();
+    let viewport = iced::Size::new(320.0, STACKED_HEIGHT);
+    let field = bands(Rectangle::new(Point::ORIGIN, viewport));
+
+    let mut harness = Harness::<Msg, _>::headless(|| {
+        let header = resolve_header("Display name", true, None, &palette);
+        let caption = resolve_caption(false, None, Some("Name is taken"), &palette);
+        stacked(header, text("control").into(), caption)
+    });
+    let texts = harness
+        .run(Box::new(CaptionTextCollector(Vec::new())))
+        .expect("collector returns text nodes");
+
+    assert!(
+        texts.iter().any(|t| t == "Name is taken"),
+        "caption words must render as their own text element, got {texts:?}"
+    );
+    assert!(
+        !texts.iter().any(|t| t.contains(WARNING_GLYPH)),
+        "WARNING_GLYPH must render via VectorIcon::Warning rather than host fallback font text, got {texts:?}"
+    );
+
+    let header = resolve_header("Display name", true, None, &palette);
+    let caption = resolve_caption(false, None, Some("Name is taken"), &palette);
+    let mut capture = Capture::new();
+    let frame = capture.frame_at(
+        viewport,
+        PIXEL_SCALE,
+        palette.surface_base,
+        stacked::<Msg>(header, text("control").into(), caption),
+    );
+
+    let icon_slot = Rectangle::new(
+        Point::new(0.0, field.caption.y),
+        iced::Size::new(typography::CAPTION.size, CAPTION_SLOT_HEIGHT),
+    );
+    let mask = frame.mask_against(palette.surface_base, SURFACE_TOLERANCE);
+    let scale = frame.scale();
+    let phys = frame.physical_size();
+    let x0 = (icon_slot.x * scale).ceil() as u32;
+    let y0 = (icon_slot.y * scale).ceil() as u32;
+    let x1 = ((icon_slot.x + icon_slot.width) * scale).floor() as u32;
+    let y1 = ((icon_slot.y + icon_slot.height) * scale).floor() as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+    for py in y0..y1.min(phys.height) {
+        for px in x0..x1.min(phys.width) {
+            if mask[(py * phys.width + px) as usize] {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px);
+                max_y = max_y.max(py);
+            }
+        }
+    }
+    assert!(
+        min_x <= max_x && min_y <= max_y,
+        "leading warning icon slot must contain painted danger ink"
+    );
+    let ink_cx = (min_x as f32 + max_x as f32 + 1.0) / (2.0 * scale);
+    let ink_cy = (min_y as f32 + max_y as f32 + 1.0) / (2.0 * scale);
+
+    assert!(
+        (ink_cx - icon_slot.center_x()).abs() <= 0.75,
+        "warning icon center_x {ink_cx:.2} drifted from slot center_x {:.2}",
+        icon_slot.center_x()
+    );
+    assert!(
+        (ink_cy - field.caption.center_y()).abs() <= 0.75,
+        "warning icon center_y {ink_cy:.2} drifted from caption band midline {:.2}",
+        field.caption.center_y()
+    );
+}

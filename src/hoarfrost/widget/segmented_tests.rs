@@ -836,3 +836,126 @@ fn test_headless_draw_across_states() {
         }
     }
 }
+
+fn segmented_region_ink(
+    frame: &crate::test_helpers::Frame,
+    region: Rectangle,
+    bg: Color,
+    scale: f32,
+) -> Option<Rectangle> {
+    let bg_rgb = [
+        (bg.r * 255.0).round() as i32,
+        (bg.g * 255.0).round() as i32,
+        (bg.b * 255.0).round() as i32,
+    ];
+    let x0 = (region.x * scale).round().max(0.0) as u32;
+    let y0 = (region.y * scale).round().max(0.0) as u32;
+    let x1 = ((region.x + region.width) * scale)
+        .round()
+        .min(frame.physical_size().width as f32) as u32;
+    let y1 = ((region.y + region.height) * scale)
+        .round()
+        .min(frame.physical_size().height as f32) as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let p = frame.pixel(px as f32 / scale, py as f32 / scale);
+            let delta = (p[0] as i32 - bg_rgb[0])
+                .abs()
+                .max((p[1] as i32 - bg_rgb[1]).abs())
+                .max((p[2] as i32 - bg_rgb[2]).abs());
+            if delta > 6 {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px + 1);
+                max_y = max_y.max(py + 1);
+            }
+        }
+    }
+
+    if max_x == 0 || max_y == 0 {
+        return None;
+    }
+
+    Some(Rectangle::new(
+        Point::new(min_x as f32 / scale, min_y as f32 / scale),
+        Size::new(
+            (max_x - min_x) as f32 / scale,
+            (max_y - min_y) as f32 / scale,
+        ),
+    ))
+}
+
+#[test]
+fn test_segmented_selected_checkmark_and_label_share_vertical_center() {
+    const SCALE: f32 = 4.0;
+    const PROBE_BG: Color = Color {
+        r: 1.0,
+        g: 0.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let p = palette();
+    let segments = vec![SegmentItem::new("hh", "HH")];
+    let model = SegmentedModel::new(segments).with_selected("hh");
+
+    let mut probe = Harness::headless(|| {
+        SegmentedButton::controlled(Controlled::new(&model), "seg_ink_probe", Some).into()
+    });
+    let raw_bounds = widget_bounds(&mut probe);
+    let origin = Point::new(20.0, 20.0);
+    let seg_bounds = Rectangle::new(origin, raw_bounds.size());
+    let slot = check_slot(seg_bounds);
+    let lbl = label_bounds(seg_bounds);
+    let style = resolve_style(SegmentPolarity::Selected, REST, &p);
+
+    let el: iced::Element<'_, BTreeSet<&'static str>> = iced::widget::column![
+        iced::widget::Space::new().height(Length::Fixed(origin.y)),
+        iced::widget::row![
+            iced::widget::Space::new().width(Length::Fixed(origin.x)),
+            SegmentedButton::controlled(Controlled::new(&model), "seg_ink_capture", Some),
+        ],
+    ]
+    .into();
+
+    let mut cap = crate::test_helpers::Capture::new();
+    let frame = cap.frame_at(Size::new(220.0, 80.0), SCALE, PROBE_BG, el);
+
+    let check_region = Rectangle::new(
+        Point::new(slot.x, seg_bounds.y + 2.0),
+        Size::new(slot.width, seg_bounds.height - 4.0),
+    );
+    let label_region = Rectangle::new(
+        Point::new(lbl.x, seg_bounds.y + 2.0),
+        Size::new(lbl.width - 2.0, seg_bounds.height - 4.0),
+    );
+
+    let check_ink = segmented_region_ink(&frame, check_region, style.paint.background, SCALE)
+        .expect("selected segment must paint leading checkmark ink");
+    let label_ink = segmented_region_ink(&frame, label_region, style.paint.background, SCALE)
+        .expect("selected segment must paint label ink");
+
+    assert!(
+        (check_ink.center_x() - slot.center_x()).abs() <= 0.75,
+        "segmented checkmark x center {:.2} drifted from check_slot center {:.2}",
+        check_ink.center_x(),
+        slot.center_x()
+    );
+    assert!(
+        (check_ink.center_y() - slot.center_y()).abs() <= 0.75,
+        "segmented checkmark y center {:.2} drifted from check_slot center {:.2}",
+        check_ink.center_y(),
+        slot.center_y()
+    );
+    assert!(
+        (check_ink.center_y() - label_ink.center_y()).abs() <= 1.0,
+        "segmented checkmark y center {:.2} drifted from label y center {:.2}",
+        check_ink.center_y(),
+        label_ink.center_y()
+    );
+}

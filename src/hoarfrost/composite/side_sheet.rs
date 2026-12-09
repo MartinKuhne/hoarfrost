@@ -25,6 +25,7 @@ use crate::binding::{Cancel, Commit, GestureSlot, GestureStart, Live};
 use crate::surface::zorder::ZBand;
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
 use iced::advanced::text::{self as text_core, LineHeight};
@@ -946,50 +947,31 @@ where
             );
         }
 
-        // Pin glyph
+        let icon_box = |slot: Rectangle| Rectangle {
+            x: slot.x + (slot.width - size::ICON_MD) / 2.0,
+            y: slot.y + (slot.height - size::ICON_MD) / 2.0,
+            width: size::ICON_MD,
+            height: size::ICON_MD,
+        };
+
+        // Pin icon (centered 16x16 vector icon, UIF-PRIN-006)
         let pin_glyph = match self.model.mode {
             SheetMode::Docked => GLYPH_PINNED,
             _ => GLYPH_UNPINNED,
         };
-        renderer.fill_text(
-            text_core::Text {
-                content: pin_glyph.to_owned(),
-                bounds: pin_rect.size(),
-                size: Pixels(typography::CAPTION.size),
-                line_height: LineHeight::Absolute(Pixels(HEADER_BUTTON_SIZE)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            pin_rect.center(),
-            palette.text_strong,
-            *viewport,
-        );
+        if let Some(pin_icon) = VectorIcon::from_glyph(pin_glyph) {
+            vector_icon::draw_icon(renderer, pin_icon, icon_box(pin_rect), palette.text_strong);
+        }
 
-        // Close glyph
+        // Close icon (centered 16x16 vector icon, UIF-PRIN-006)
         let close_color = if self.model.busy {
             palette.text_disabled
         } else {
             palette.text_strong
         };
-        renderer.fill_text(
-            text_core::Text {
-                content: GLYPH_CLOSE.to_owned(),
-                bounds: close_rect.size(),
-                size: Pixels(typography::TITLE_SM.size),
-                line_height: LineHeight::Absolute(Pixels(HEADER_BUTTON_SIZE)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            close_rect.center(),
-            close_color,
-            *viewport,
-        );
+        if let Some(close_icon) = VectorIcon::from_glyph(GLYPH_CLOSE) {
+            vector_icon::draw_icon(renderer, close_icon, icon_box(close_rect), close_color);
+        }
 
         // 5. Children drawing
         let mut children_layout = layout.children();

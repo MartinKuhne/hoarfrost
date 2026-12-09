@@ -16,6 +16,7 @@
 use crate::binding::Commit;
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
 use iced::advanced::widget::Operation;
@@ -154,37 +155,46 @@ fn build_code_block_content<'a, Message: 'a + Clone>(
         (GLYPH_COPY, palette.text_muted)
     };
 
-    let copy_label = iced::widget::text(copy_icon)
-        .size(typography::CAPTION.size)
-        .line_height(typography::CAPTION.iced_line_height())
-        .font(typography::FAMILY_MONO.regular())
-        .color(copy_color)
-        .align_x(alignment::Horizontal::Center)
-        .align_y(alignment::Vertical::Center);
+    let copy_content: Element<'a, Message> = if let Some(icon) = VectorIcon::from_glyph(copy_icon) {
+        vector_icon::icon_element_inherited(icon, size::ICON_SM)
+    } else {
+        iced::widget::text(copy_icon)
+            .size(typography::CAPTION.size)
+            .line_height(typography::CAPTION.iced_line_height())
+            .font(typography::FAMILY_MONO.regular())
+            .color(copy_color)
+            .into()
+    };
 
-    let mut copy_button = iced::widget::button(copy_label)
-        .width(COPY_BUTTON_SIZE)
-        .height(COPY_BUTTON_SIZE)
-        .padding(0)
-        .style(move |_theme: &iced::Theme, status| {
-            let bg = match status {
-                iced::widget::button::Status::Hovered | iced::widget::button::Status::Pressed => {
-                    Some(iced::Background::Color(palette.surface_hover))
-                }
-                _ => None,
-            };
-            iced::widget::button::Style {
-                background: bg,
-                text_color: copy_color,
-                border: iced::Border {
-                    color: Color::TRANSPARENT,
-                    width: 0.0,
-                    radius: RADIUS.into(),
-                },
-                shadow: iced::Shadow::default(),
-                snap: true,
+    let mut copy_button = iced::widget::button(
+        iced::widget::container(copy_content)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .align_x(alignment::Horizontal::Center)
+            .align_y(alignment::Vertical::Center),
+    )
+    .width(COPY_BUTTON_SIZE)
+    .height(COPY_BUTTON_SIZE)
+    .padding(0)
+    .style(move |_theme: &iced::Theme, status| {
+        let bg = match status {
+            iced::widget::button::Status::Hovered | iced::widget::button::Status::Pressed => {
+                Some(iced::Background::Color(palette.surface_hover))
             }
-        });
+            _ => None,
+        };
+        iced::widget::button::Style {
+            background: bg,
+            text_color: copy_color,
+            border: iced::Border {
+                color: Color::TRANSPARENT,
+                width: 0.0,
+                radius: RADIUS.into(),
+            },
+            shadow: iced::Shadow::default(),
+            snap: true,
+        }
+    });
 
     if let Some(on_copy) = on_copy {
         copy_button = copy_button.on_press((on_copy)(Commit::new(model.code.clone())));

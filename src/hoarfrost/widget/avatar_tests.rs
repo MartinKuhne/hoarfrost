@@ -159,3 +159,95 @@ fn test_from_avatar_for_element() {
     let av = avatar(model);
     let _element: Element<'_, ()> = av.into();
 }
+
+#[test]
+fn test_avatar_fallback_person_glyph_is_rendered_and_centered() {
+    use iced::Point;
+
+    const SCALE: f32 = 4.0;
+    const PROBE_BG: Color = Color {
+        r: 1.0,
+        g: 0.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let palette = Palette::dark();
+    let bg_rgb = [
+        (palette.surface_active.r * 255.0).round() as i32,
+        (palette.surface_active.g * 255.0).round() as i32,
+        (palette.surface_active.b * 255.0).round() as i32,
+    ];
+    let origin = Point::new(20.0, 20.0);
+    let d = AvatarSize::Lg.diameter();
+    let bounds = Rectangle::new(origin, Size::new(d, d));
+    let interior = bounds.shrink(6.0);
+
+    let model = AvatarModel::new("")
+        .with_size(AvatarSize::Lg)
+        .with_shape(AvatarShape::RoundedSquare);
+    let el: Element<'_, ()> = iced::widget::column![
+        iced::widget::Space::new().height(Length::Fixed(origin.y)),
+        iced::widget::row![
+            iced::widget::Space::new().width(Length::Fixed(origin.x)),
+            avatar(model),
+        ],
+    ]
+    .into();
+
+    let mut cap = crate::test_helpers::Capture::new();
+    let frame = cap.frame_at(Size::new(100.0, 100.0), SCALE, PROBE_BG, el);
+
+    let x0 = (interior.x * SCALE).round() as u32;
+    let y0 = (interior.y * SCALE).round() as u32;
+    let x1 = ((interior.x + interior.width) * SCALE).round() as u32;
+    let y1 = ((interior.y + interior.height) * SCALE).round() as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let p = frame.pixel(px as f32 / SCALE, py as f32 / SCALE);
+            let delta = (p[0] as i32 - bg_rgb[0])
+                .abs()
+                .max((p[1] as i32 - bg_rgb[1]).abs())
+                .max((p[2] as i32 - bg_rgb[2]).abs());
+            if delta > 6 {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px + 1);
+                max_y = max_y.max(py + 1);
+            }
+        }
+    }
+
+    assert!(
+        max_x > 0 && max_y > 0,
+        "Avatar FallbackStage::Glyph must paint person icon ink"
+    );
+    let ink = Rectangle::new(
+        Point::new(min_x as f32 / SCALE, min_y as f32 / SCALE),
+        Size::new(
+            (max_x - min_x) as f32 / SCALE,
+            (max_y - min_y) as f32 / SCALE,
+        ),
+    );
+    assert!(
+        ink.width >= 7.0 && ink.height >= 7.0,
+        "Avatar person icon ink {ink:?} too small (tofu or unrendered)"
+    );
+    assert!(
+        (ink.center_x() - bounds.center_x()).abs() <= 0.75,
+        "Avatar person icon x center {:.2} drifted from avatar center {:.2}",
+        ink.center_x(),
+        bounds.center_x()
+    );
+    assert!(
+        (ink.center_y() - bounds.center_y()).abs() <= 0.75,
+        "Avatar person icon y center {:.2} drifted from avatar center {:.2}",
+        ink.center_y(),
+        bounds.center_y()
+    );
+}

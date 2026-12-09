@@ -248,10 +248,14 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
                 DiffDisplayMode::SideBySide => LABEL_UNIFIED,
             };
             let mode_btn = iced::widget::button(
-                iced::widget::text(mode_label)
-                    .size(typography::CAPTION.size)
-                    .line_height(typography::CAPTION.iced_line_height())
-                    .color(palette.text_muted),
+                iced::widget::container(
+                    iced::widget::text(mode_label)
+                        .size(typography::CAPTION.size)
+                        .line_height(typography::CAPTION.iced_line_height())
+                        .color(palette.text_muted),
+                )
+                .height(Length::Fill)
+                .align_y(alignment::Vertical::Center),
             )
             .height(BUTTON_HEIGHT)
             .padding(iced::Padding {
@@ -287,10 +291,14 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
         // Accept hunk button
         if let Some(on_accept) = on_accept_hunk {
             let accept_btn = iced::widget::button(
-                iced::widget::text(LABEL_ACCEPT_HUNK)
-                    .size(typography::CAPTION.size)
-                    .line_height(typography::CAPTION.iced_line_height())
-                    .color(palette.status_success),
+                iced::widget::container(
+                    iced::widget::text(LABEL_ACCEPT_HUNK)
+                        .size(typography::CAPTION.size)
+                        .line_height(typography::CAPTION.iced_line_height())
+                        .color(palette.status_success),
+                )
+                .height(Length::Fill)
+                .align_y(alignment::Vertical::Center),
             )
             .height(BUTTON_HEIGHT)
             .padding(iced::Padding {
@@ -326,10 +334,14 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
         // Reject hunk button
         if let Some(on_reject) = on_reject_hunk {
             let reject_btn = iced::widget::button(
-                iced::widget::text(LABEL_REJECT_HUNK)
-                    .size(typography::CAPTION.size)
-                    .line_height(typography::CAPTION.iced_line_height())
-                    .color(palette.status_danger_text),
+                iced::widget::container(
+                    iced::widget::text(LABEL_REJECT_HUNK)
+                        .size(typography::CAPTION.size)
+                        .line_height(typography::CAPTION.iced_line_height())
+                        .color(palette.status_danger_text),
+                )
+                .height(Length::Fill)
+                .align_y(alignment::Vertical::Center),
             )
             .height(BUTTON_HEIGHT)
             .padding(iced::Padding {

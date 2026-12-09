@@ -136,13 +136,13 @@ fn three_pages(page: usize) -> PaginationModel {
     PaginationModel::new(page, 50, 120, vec![25, 50, 100])
 }
 
-/// Whether `outer` fully covers `inner` while being wider than it.
+/// Whether `outer` strictly encloses `inner`.
 fn encloses(outer: Rectangle, inner: Rectangle) -> bool {
     inner.x >= outer.x
         && inner.y >= outer.y
         && inner.x + inner.width <= outer.x + outer.width
         && inner.y + inner.height <= outer.y + outer.height
-        && inner.width < outer.width
+        && (inner.width < outer.width || inner.height < outer.height)
 }
 
 /// The boxes of the controls themselves.
@@ -628,4 +628,144 @@ fn test_the_bar_asks_for_a_pointer_only_over_its_buttons_and_offers_no_overlay()
             .is_none(),
         "the footer has no popover to hand the host"
     );
+}
+
+#[test]
+fn test_pagination_buttons_and_transport_icons_alignment_regression() {
+    use crate::test_helpers::{SURFACE_TOLERANCE, to_rgb};
+    use iced::{Color, Point};
+
+    let palette = Palette::dark();
+    let mut capture = Capture::new();
+    let model = three_pages(1);
+    let frame = capture.frame(
+        WIDE,
+        pagination_bar(model.clone(), page_commit, size_commit),
+    );
+
+    let scan_ink = |rect: Rectangle, bg: Color| -> Option<(Rectangle, usize)> {
+        let mask = frame.mask_against(bg, SURFACE_TOLERANCE);
+        let scale = frame.scale();
+        let phys = frame.physical_size();
+        let x0 = (rect.x * scale).ceil().max(0.0) as u32;
+        let y0 = (rect.y * scale).ceil().max(0.0) as u32;
+        let x1 = ((rect.x + rect.width) * scale).floor().max(0.0) as u32;
+        let y1 = ((rect.y + rect.height) * scale).floor().max(0.0) as u32;
+        let (mut min_x, mut min_y, mut max_x, mut max_y, mut count) =
+            (u32::MAX, u32::MAX, 0u32, 0u32, 0usize);
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                    count += 1;
+                }
+            }
+        }
+        if count == 0 {
+            return None;
+        }
+        Some((
+            Rectangle::new(
+                Point::new(min_x as f32 / scale, min_y as f32 / scale),
+                Size::new(
+                    (max_x - min_x + 1) as f32 / scale,
+                    (max_y - min_y + 1) as f32 / scale,
+                ),
+            ),
+            count,
+        ))
+    };
+
+    // 1. Transport buttons must use token chrome (not default iced blue/purple) and centered vector icons.
+    let nav = nav_slots_at(&model, capture.renderer(), WIDE.width);
+    assert_eq!(nav.len(), 4);
+    let bar_rgb = to_rgb(palette.surface_raised);
+    for (idx, slot) in nav.iter().copied().enumerate() {
+        let corner = frame.pixel(slot.x + 2.0, slot.y + 2.0);
+        let drift = (corner[0] as i32 - bar_rgb[0] as i32)
+            .abs()
+            .max((corner[1] as i32 - bar_rgb[1] as i32).abs())
+            .max((corner[2] as i32 - bar_rgb[2] as i32).abs());
+        assert!(
+            drift <= SURFACE_TOLERANCE as i32,
+            "transport button {idx} must use subtle token chrome matching surface_raised {bar_rgb:?}, got {corner:?}"
+        );
+
+        let interior = Rectangle::new(
+            Point::new(slot.x + 2.0, slot.y + 2.0),
+            Size::new(slot.width - 4.0, slot.height - 4.0),
+        );
+        let (ink, _) = scan_ink(interior, palette.surface_raised)
+            .unwrap_or_else(|| panic!("transport button {idx} must paint visible vector icon ink"));
+        assert!(
+            (ink.center_x() - slot.center_x()).abs() <= 0.75,
+            "transport button {idx} icon center_x {:.2} drifted from slot {:.2}",
+            ink.center_x(),
+            slot.center_x()
+        );
+        assert!(
+            (ink.center_y() - slot.center_y()).abs() <= 0.75,
+            "transport button {idx} icon center_y {:.2} drifted from slot {:.2}",
+            ink.center_y(),
+            slot.center_y()
+        );
+    }
+
+    // 2. Page-size option buttons (25, 50, 100) must vertically center their labels inside BUTTON_SIZE.
+    let twin: Element<'_, TestMsg> = pagination_bar(model.clone(), page_commit, size_commit);
+    let mut tree = Tree::new(&twin);
+    let mut widget = PaginationBar::new(model, page_commit, size_commit);
+    let limits = layout::Limits::new(Size::ZERO, WIDE);
+    let node = widget.layout(&mut tree, capture.renderer(), &limits);
+    let layout = Layout::new(&node);
+    let widget_dyn: &mut dyn Widget<TestMsg, iced::Theme, iced::Renderer> = &mut widget;
+    let published = published_boxes(widget_dyn, &mut tree, layout, capture.renderer());
+    let mut opt_buttons: Vec<Rectangle> = published
+        .iter()
+        .filter(|c| {
+            c.kind == crate::test_helpers::KIND_CONTAINER
+                && c.bounds.height == BUTTON_SIZE
+                && c.bounds.width != BUTTON_SIZE
+                && c.bounds.width < 80.0
+        })
+        .map(|c| c.bounds)
+        .collect();
+    opt_buttons.dedup();
+    // Keep outer button boxes (not any inner Fill-height container).
+    let opt_outer: Vec<Rectangle> = opt_buttons
+        .iter()
+        .copied()
+        .filter(|candidate| {
+            !opt_buttons
+                .iter()
+                .any(|other| other != candidate && encloses(*other, *candidate))
+        })
+        .collect();
+    assert_eq!(
+        opt_outer.len(),
+        3,
+        "must find three page-size option buttons (25, 50, 100), got {opt_outer:?}"
+    );
+    let opt_bgs = [
+        palette.surface_raised,
+        palette.surface_overlay,
+        palette.surface_raised,
+    ];
+    for ((idx, btn), bg) in opt_outer.into_iter().enumerate().zip(opt_bgs) {
+        let interior = Rectangle::new(
+            Point::new(btn.x + 2.0, btn.y + 2.0),
+            Size::new(btn.width - 4.0, btn.height - 4.0),
+        );
+        let (ink, _) = scan_ink(interior, bg)
+            .unwrap_or_else(|| panic!("page-size button {idx} must paint visible label ink"));
+        assert!(
+            (ink.center_y() - btn.center_y()).abs() <= 1.25,
+            "page-size button {idx} label center_y {:.2} drifted from button center_y {:.2}",
+            ink.center_y(),
+            btn.center_y()
+        );
+    }
 }

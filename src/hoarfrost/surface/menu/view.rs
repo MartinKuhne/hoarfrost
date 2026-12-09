@@ -175,6 +175,7 @@ use crate::surface::menu::model::{LeadingSlot, Row, RowKind, TrailingSlot};
 use crate::token::color::Palette;
 use crate::token::contrast;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::button_widget::Layer;
 use crate::widget::focus::{
     FocusIndicator, FocusPlacement, resolve_focus_indicator_for_background,
@@ -1175,14 +1176,114 @@ where
         .into()
 }
 
+/// A fixed-size slot wrapper that centres a vector icon child without
+/// requiring `container::Catalog` on `Theme`, while publishing its own slot
+/// bounds through `Operation::container` (`UIF-PRIN-006`).
+struct SlotBox<'a, Message, Theme, Renderer> {
+    child: Element<'a, Message, Theme, Renderer>,
+    size: Size,
+}
+
+impl<'a, Message, Theme, Renderer> SlotBox<'a, Message, Theme, Renderer> {
+    fn new(child: Element<'a, Message, Theme, Renderer>, size: Size) -> Self {
+        Self { child, size }
+    }
+}
+
+impl<Message, Theme, Renderer> Widget<Message, Theme, Renderer>
+    for SlotBox<'_, Message, Theme, Renderer>
+where
+    Renderer: renderer::Renderer,
+{
+    fn children(&self) -> Vec<Tree> {
+        vec![Tree::new(&self.child)]
+    }
+
+    fn diff(&self, tree: &mut Tree) {
+        tree.diff_children(std::slice::from_ref(&self.child));
+    }
+
+    fn size(&self) -> Size<Length> {
+        Size::new(
+            Length::Fixed(self.size.width),
+            Length::Fixed(self.size.height),
+        )
+    }
+
+    fn layout(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &Renderer,
+        limits: &layout::Limits,
+    ) -> layout::Node {
+        let box_size = limits.resolve(
+            Length::Fixed(self.size.width),
+            Length::Fixed(self.size.height),
+            self.size,
+        );
+        let child_node = self.child.as_widget_mut().layout(
+            &mut tree.children[0],
+            renderer,
+            &layout::Limits::NONE
+                .loose()
+                .max_width(box_size.width)
+                .max_height(box_size.height),
+        );
+        let cx = ((box_size.width - child_node.size().width) / 2.0).max(NO_SPACE);
+        let cy = ((box_size.height - child_node.size().height) / 2.0).max(NO_SPACE);
+        layout::Node::with_children(box_size, vec![child_node.move_to((cx, cy))])
+    }
+
+    fn operate(
+        &mut self,
+        _tree: &mut Tree,
+        layout: Layout<'_>,
+        _renderer: &Renderer,
+        operation: &mut dyn iced::advanced::widget::Operation,
+    ) {
+        operation.container(None, layout.bounds());
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        if let Some(child_layout) = layout.children().next() {
+            self.child.as_widget().draw(
+                &tree.children[0],
+                renderer,
+                theme,
+                style,
+                child_layout,
+                cursor,
+                viewport,
+            );
+        }
+    }
+}
+
 /// A glyph filling the 16px leading box.
 fn leading_glyph<'a, Message, Theme, Renderer>(
     glyph: String,
 ) -> Element<'a, Message, Theme, Renderer>
 where
+    Message: 'a,
     Theme: iced::advanced::widget::text::Catalog + 'a,
     Renderer: iced::advanced::text::Renderer<Font = iced::Font> + 'a,
 {
+    if let Some(icon) = VectorIcon::from_glyph(glyph.as_ref()) {
+        return Element::new(SlotBox::new(
+            vector_icon::icon_element_inherited(icon, size::ICON_SM),
+            Size::new(LEADING_SLOT, LEADING_SLOT),
+        ));
+    }
+
     text(glyph)
         .size(LEADING_SLOT)
         .line_height(LEADING_LINE_HEIGHT)
@@ -1380,6 +1481,7 @@ impl<'a, Message, Theme, Renderer> MenuRow<'a, Message, Theme, Renderer> {
 
 impl<'a, Message, Theme, Renderer> MenuRow<'a, Message, Theme, Renderer>
 where
+    Message: 'a,
     Theme: iced::advanced::widget::text::Catalog + 'a,
     Renderer: iced::advanced::text::Renderer<Font = iced::Font> + 'a,
 {
@@ -1466,7 +1568,16 @@ where
     /// nothing.
     fn trailing_for(row: &Row) -> Option<Element<'a, Message, Theme, Renderer>> {
         match row.trailing_slot() {
-            TrailingSlot::Chevron => Some(trailing_text(GLYPH_CHEVRON.to_owned())),
+            TrailingSlot::Chevron => {
+                Some(if let Some(icon) = VectorIcon::from_glyph(GLYPH_CHEVRON) {
+                    Element::new(SlotBox::new(
+                        vector_icon::icon_element_inherited(icon, TRAILING_TYPE),
+                        Size::new(TRAILING_TYPE, TRAILING_TYPE),
+                    ))
+                } else {
+                    trailing_text(GLYPH_CHEVRON.to_owned())
+                })
+            }
             TrailingSlot::Shortcut => row.shortcut().map(|hint| trailing_text(hint.to_owned())),
             TrailingSlot::None => None,
         }
@@ -1634,13 +1745,13 @@ where
             .unwrap_or(NO_SPACE);
 
         let label_width = (inner - used).max(NO_SPACE);
-        let y = centre_y(height, content_height);
 
         let mut nodes = Vec::with_capacity(3);
         let mut x = ROW_PADDING_X;
 
         if let Some(node) = leading {
-            nodes.push(node.move_to((x, y)));
+            let lead_y = centre_y(height, node.size().height);
+            nodes.push(node.move_to((x, lead_y)));
             x += LEADING_SLOT + ROW_GAP;
         }
 
@@ -1652,8 +1763,9 @@ where
                     .width(label_width)
                     .height(content_height),
             );
+            let label_y = centre_y(height, node.size().height);
 
-            nodes.push(node.move_to((x, y)));
+            nodes.push(node.move_to((x, label_y)));
         }
 
         if let Some(node) = trailing {
@@ -1661,8 +1773,9 @@ where
             // after the label: the trailing column is what the eye
             // scans shortcuts down, and it has to line up card-wide.
             let trailing_x = (width - ROW_PADDING_X - node.size().width).max(x);
+            let trail_y = centre_y(height, node.size().height);
 
-            nodes.push(node.move_to((trailing_x, y)));
+            nodes.push(node.move_to((trailing_x, trail_y)));
         }
 
         layout::Node::with_children(Size::new(width, height), nodes)

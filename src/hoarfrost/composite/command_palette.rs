@@ -22,6 +22,7 @@ use iced::{Element, Event, Length, Pixels, Point, Rectangle, Size, alignment, mo
 
 use crate::binding::{Cancel, Commit, Live};
 use crate::token::{color::Palette, shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::text_input_model::TextRange;
 
 // ---------------------------------------------------------------------------
@@ -1018,29 +1019,16 @@ where
             height: SEARCH_HEIGHT,
         };
 
-        // Leading 16px search glyph
+        // Leading 16px search icon (vector geometry, UIF-PRIN-006)
         let icon_rect = Rectangle {
             x: search_rect.x + space::MD,
             y: search_rect.y + (SEARCH_HEIGHT - ICON_SIZE) / 2.0,
             width: ICON_SIZE,
             height: ICON_SIZE,
         };
-        renderer.fill_text(
-            text_core::Text {
-                content: GLYPH_SEARCH.to_string(),
-                bounds: icon_rect.size(),
-                size: Pixels(ICON_SIZE),
-                line_height: LineHeight::Absolute(Pixels(ICON_SIZE)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            icon_rect.center(),
-            palette.text_muted,
-            *viewport,
-        );
+        if let Some(search_icon) = VectorIcon::from_glyph(GLYPH_SEARCH) {
+            vector_icon::draw_icon(renderer, search_icon, icon_rect, palette.text_muted);
+        }
 
         let mut text_x = icon_rect.x + ICON_SIZE + space::SM;
 
@@ -1209,22 +1197,83 @@ where
             width: card_rect.width - space::MD * 2.0,
             height: FOOTER_HEIGHT,
         };
-        renderer.fill_text(
-            text_core::Text {
-                content: LEGEND_KEYBOARD.to_string(),
-                bounds: footer_text_rect.size(),
-                size: Pixels(typography::CAPTION.size),
-                line_height: LineHeight::Absolute(Pixels(FOOTER_HEIGHT)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Left,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            Point::new(footer_text_rect.x, footer_text_rect.center_y()),
-            palette.text_muted,
-            *viewport,
-        );
+        let footer_font = renderer.default_font();
+        if let Some((before, after)) = LEGEND_KEYBOARD.split_once('\u{21B5}') {
+            let before_trim = before.trim_end();
+            let after_trim = after.trim_start();
+            let before_w =
+                measure_text_width(renderer, before_trim, typography::CAPTION.size, footer_font);
+            let icon_side = typography::CAPTION.size;
+            let gap = space::XS;
+            let mut cursor_x = footer_text_rect.x;
+
+            renderer.fill_text(
+                text_core::Text {
+                    content: before_trim.to_string(),
+                    bounds: Size::new(before_w.max(1.0), FOOTER_HEIGHT),
+                    size: Pixels(typography::CAPTION.size),
+                    line_height: LineHeight::Absolute(Pixels(FOOTER_HEIGHT)),
+                    font: footer_font,
+                    align_x: text_core::Alignment::Left,
+                    align_y: alignment::Vertical::Center,
+                    shaping: text_core::Shaping::default(),
+                    wrapping: text_core::Wrapping::None,
+                },
+                Point::new(cursor_x, footer_text_rect.center_y()),
+                palette.text_muted,
+                *viewport,
+            );
+            cursor_x += before_w + gap;
+
+            let return_rect = Rectangle {
+                x: cursor_x,
+                y: footer_text_rect.y + (FOOTER_HEIGHT - icon_side) / 2.0,
+                width: icon_side,
+                height: icon_side,
+            };
+            vector_icon::draw_icon(
+                renderer,
+                VectorIcon::ReturnKey,
+                return_rect,
+                palette.text_muted,
+            );
+            cursor_x += icon_side + gap;
+
+            let after_w = (footer_text_rect.x + footer_text_rect.width - cursor_x).max(0.0);
+            renderer.fill_text(
+                text_core::Text {
+                    content: after_trim.to_string(),
+                    bounds: Size::new(after_w, FOOTER_HEIGHT),
+                    size: Pixels(typography::CAPTION.size),
+                    line_height: LineHeight::Absolute(Pixels(FOOTER_HEIGHT)),
+                    font: footer_font,
+                    align_x: text_core::Alignment::Left,
+                    align_y: alignment::Vertical::Center,
+                    shaping: text_core::Shaping::default(),
+                    wrapping: text_core::Wrapping::None,
+                },
+                Point::new(cursor_x, footer_text_rect.center_y()),
+                palette.text_muted,
+                *viewport,
+            );
+        } else {
+            renderer.fill_text(
+                text_core::Text {
+                    content: LEGEND_KEYBOARD.to_string(),
+                    bounds: footer_text_rect.size(),
+                    size: Pixels(typography::CAPTION.size),
+                    line_height: LineHeight::Absolute(Pixels(FOOTER_HEIGHT)),
+                    font: footer_font,
+                    align_x: text_core::Alignment::Left,
+                    align_y: alignment::Vertical::Center,
+                    shaping: text_core::Shaping::default(),
+                    wrapping: text_core::Wrapping::None,
+                },
+                Point::new(footer_text_rect.x, footer_text_rect.center_y()),
+                palette.text_muted,
+                *viewport,
+            );
+        }
 
         // 6. Scrollable result list area
         let results_clip = Rectangle {

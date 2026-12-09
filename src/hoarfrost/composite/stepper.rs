@@ -17,6 +17,7 @@
 use crate::binding::{Cancel, Commit};
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
 use iced::advanced::widget::Operation;
@@ -284,6 +285,13 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
 ) -> Element<'a, Message> {
     let palette = Palette::dark();
 
+    let button_padding = iced::Padding {
+        top: 0.0,
+        right: space::MD,
+        bottom: 0.0,
+        left: space::MD,
+    };
+
     // Cancel button (left aligned)
     let cancel_btn: Element<'a, Message> = if let Some(on_cancel) = config.on_cancel {
         let cancel_text = iced::widget::text(LABEL_CANCEL)
@@ -291,29 +299,28 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
             .line_height(typography::CAPTION.iced_line_height())
             .color(palette.text_muted);
 
-        iced::widget::button(cancel_text)
-            .height(FOOTER_BUTTON_HEIGHT)
-            .padding(iced::Padding {
-                top: space::XXS,
-                bottom: space::XXS,
-                left: space::MD,
-                right: space::MD,
-            })
-            .style(
-                move |_theme: &iced::Theme, _status| iced::widget::button::Style {
-                    background: None,
-                    text_color: palette.text_muted,
-                    border: iced::Border {
-                        color: palette.border_subtle,
-                        width: shape::BORDER_HAIRLINE,
-                        radius: shape::RADIUS_WIDGET.into(),
-                    },
-                    shadow: iced::Shadow::default(),
-                    snap: true,
+        iced::widget::button(
+            iced::widget::container(cancel_text)
+                .height(Length::Fill)
+                .align_y(iced::alignment::Vertical::Center),
+        )
+        .height(FOOTER_BUTTON_HEIGHT)
+        .padding(button_padding)
+        .style(
+            move |_theme: &iced::Theme, _status| iced::widget::button::Style {
+                background: None,
+                text_color: palette.text_muted,
+                border: iced::Border {
+                    color: palette.border_subtle,
+                    width: shape::BORDER_HAIRLINE,
+                    radius: shape::RADIUS_WIDGET.into(),
                 },
-            )
-            .on_press((on_cancel)(Cancel::new(())))
-            .into()
+                shadow: iced::Shadow::default(),
+                snap: true,
+            },
+        )
+        .on_press((on_cancel)(Cancel::new(())))
+        .into()
     } else {
         iced::widget::Space::new().width(0.0).into()
     };
@@ -329,35 +336,34 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
             palette.text_disabled
         });
 
-    let mut prev_btn = iced::widget::button(prev_text)
-        .height(FOOTER_BUTTON_HEIGHT)
-        .padding(iced::Padding {
-            top: space::XXS,
-            bottom: space::XXS,
-            left: space::MD,
-            right: space::MD,
-        })
-        .style(
-            move |_theme: &iced::Theme, _status| iced::widget::button::Style {
-                background: if can_prev {
-                    Some(iced::Background::Color(palette.surface_raised))
-                } else {
-                    None
-                },
-                text_color: if can_prev {
-                    palette.text_primary
-                } else {
-                    palette.text_disabled
-                },
-                border: iced::Border {
-                    color: palette.border_subtle,
-                    width: shape::BORDER_HAIRLINE,
-                    radius: shape::RADIUS_WIDGET.into(),
-                },
-                shadow: iced::Shadow::default(),
-                snap: true,
+    let mut prev_btn = iced::widget::button(
+        iced::widget::container(prev_text)
+            .height(Length::Fill)
+            .align_y(iced::alignment::Vertical::Center),
+    )
+    .height(FOOTER_BUTTON_HEIGHT)
+    .padding(button_padding)
+    .style(
+        move |_theme: &iced::Theme, _status| iced::widget::button::Style {
+            background: if can_prev {
+                Some(iced::Background::Color(palette.surface_raised))
+            } else {
+                None
             },
-        );
+            text_color: if can_prev {
+                palette.text_primary
+            } else {
+                palette.text_disabled
+            },
+            border: iced::Border {
+                color: palette.border_subtle,
+                width: shape::BORDER_HAIRLINE,
+                radius: shape::RADIUS_WIDGET.into(),
+            },
+            shadow: iced::Shadow::default(),
+            snap: true,
+        },
+    );
 
     if let (Some(on_previous), Some(prev_id)) = (config.on_previous, model.previous_step_id()) {
         prev_btn = prev_btn.on_press((on_previous)(Commit::new(prev_id)));
@@ -367,23 +373,29 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
     let is_last = model.is_last_step();
     let next_or_finish_btn: Element<'a, Message> = if is_last {
         let can_finish = config.on_finish.is_some();
-        let finish_text = iced::widget::text(LABEL_FINISH)
-            .size(typography::CAPTION.size)
-            .line_height(typography::CAPTION.iced_line_height())
-            .color(if can_finish {
-                palette.text_strong
-            } else {
-                palette.text_disabled
-            });
+        let finish_fg = if can_finish {
+            palette.text_strong
+        } else {
+            palette.text_disabled
+        };
+        let finish_word = LABEL_FINISH.trim_end_matches('\u{2713}').trim_end();
+        let finish_content = iced::widget::container(
+            iced::widget::row![
+                iced::widget::text(finish_word)
+                    .size(typography::CAPTION.size)
+                    .line_height(typography::CAPTION.iced_line_height())
+                    .color(finish_fg),
+                vector_icon::icon_element_inherited(VectorIcon::Check, typography::CAPTION.size),
+            ]
+            .spacing(space::XS)
+            .align_y(iced::alignment::Vertical::Center),
+        )
+        .height(Length::Fill)
+        .align_y(iced::alignment::Vertical::Center);
 
-        let mut btn = iced::widget::button(finish_text)
+        let mut btn = iced::widget::button(finish_content)
             .height(FOOTER_BUTTON_HEIGHT)
-            .padding(iced::Padding {
-                top: space::XXS,
-                bottom: space::XXS,
-                left: space::MD,
-                right: space::MD,
-            })
+            .padding(button_padding)
             .style(
                 move |_theme: &iced::Theme, _status| iced::widget::button::Style {
                     background: if can_finish {
@@ -391,11 +403,7 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
                     } else {
                         Some(iced::Background::Color(palette.surface_raised))
                     },
-                    text_color: if can_finish {
-                        palette.text_strong
-                    } else {
-                        palette.text_disabled
-                    },
+                    text_color: finish_fg,
                     border: iced::Border {
                         color: if can_finish {
                             palette.accent_border
@@ -425,39 +433,38 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
                 palette.text_disabled
             });
 
-        let mut btn = iced::widget::button(next_text)
-            .height(FOOTER_BUTTON_HEIGHT)
-            .padding(iced::Padding {
-                top: space::XXS,
-                bottom: space::XXS,
-                left: space::MD,
-                right: space::MD,
-            })
-            .style(
-                move |_theme: &iced::Theme, _status| iced::widget::button::Style {
-                    background: if can_next {
-                        Some(iced::Background::Color(palette.accent_fill))
-                    } else {
-                        Some(iced::Background::Color(palette.surface_raised))
-                    },
-                    text_color: if can_next {
-                        palette.text_strong
-                    } else {
-                        palette.text_disabled
-                    },
-                    border: iced::Border {
-                        color: if can_next {
-                            palette.accent_border
-                        } else {
-                            palette.border_subtle
-                        },
-                        width: shape::BORDER_HAIRLINE,
-                        radius: shape::RADIUS_WIDGET.into(),
-                    },
-                    shadow: iced::Shadow::default(),
-                    snap: true,
+        let mut btn = iced::widget::button(
+            iced::widget::container(next_text)
+                .height(Length::Fill)
+                .align_y(iced::alignment::Vertical::Center),
+        )
+        .height(FOOTER_BUTTON_HEIGHT)
+        .padding(button_padding)
+        .style(
+            move |_theme: &iced::Theme, _status| iced::widget::button::Style {
+                background: if can_next {
+                    Some(iced::Background::Color(palette.accent_fill))
+                } else {
+                    Some(iced::Background::Color(palette.surface_raised))
                 },
-            );
+                text_color: if can_next {
+                    palette.text_strong
+                } else {
+                    palette.text_disabled
+                },
+                border: iced::Border {
+                    color: if can_next {
+                        palette.accent_border
+                    } else {
+                        palette.border_subtle
+                    },
+                    width: shape::BORDER_HAIRLINE,
+                    radius: shape::RADIUS_WIDGET.into(),
+                },
+                shadow: iced::Shadow::default(),
+                snap: true,
+            },
+        );
 
         if let (Some(on_next), Some(next_id)) = (config.on_next, model.next_step_id()) {
             btn = btn.on_press((on_next)(Commit::new(next_id)));
@@ -682,18 +689,39 @@ fn render_step_node<'a, Message: 'a, StepId>(
         ),
     };
 
-    let text_widget = iced::widget::text(glyph_str)
-        .size(typography::CAPTION.size)
-        .line_height(typography::CAPTION.iced_line_height())
-        .font(iced::Font {
-            weight: font_weight.iced(),
-            ..iced::Font::with_name("Fira Sans")
-        })
-        .color(fg_color)
-        .align_x(iced::alignment::Horizontal::Center)
-        .align_y(iced::alignment::Vertical::Center);
+    let node_content: Element<'a, Message> = match step.status {
+        StepStatus::Completed => VectorIcon::from_glyph(GLYPH_COMPLETED)
+            .map(|icon| vector_icon::icon_element(icon, typography::CAPTION.size, fg_color))
+            .unwrap_or_else(|| {
+                iced::widget::text(glyph_str.clone())
+                    .size(typography::CAPTION.size)
+                    .line_height(typography::CAPTION.iced_line_height())
+                    .color(fg_color)
+                    .into()
+            }),
+        StepStatus::Error => VectorIcon::from_glyph(GLYPH_ERROR)
+            .map(|icon| vector_icon::icon_element(icon, typography::CAPTION.size, fg_color))
+            .unwrap_or_else(|| {
+                iced::widget::text(glyph_str.clone())
+                    .size(typography::CAPTION.size)
+                    .line_height(typography::CAPTION.iced_line_height())
+                    .color(fg_color)
+                    .into()
+            }),
+        StepStatus::Current | StepStatus::Pending => iced::widget::text(glyph_str)
+            .size(typography::CAPTION.size)
+            .line_height(typography::CAPTION.iced_line_height())
+            .font(iced::Font {
+                weight: font_weight.iced(),
+                ..iced::Font::with_name("Fira Sans")
+            })
+            .color(fg_color)
+            .align_x(iced::alignment::Horizontal::Center)
+            .align_y(iced::alignment::Vertical::Center)
+            .into(),
+    };
 
-    iced::widget::container(text_widget)
+    iced::widget::container(node_content)
         .width(NODE_SIZE)
         .height(NODE_SIZE)
         .align_x(iced::alignment::Horizontal::Center)

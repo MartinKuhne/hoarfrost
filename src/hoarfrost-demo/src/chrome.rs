@@ -107,6 +107,7 @@ pub fn status_bar(event: &str, widgets: usize) -> Element<'_, Message> {
     .id(STATUS_BAR_ID)
     .width(Length::Fill)
     .height(Length::Fixed(STATUS_BAR_HEIGHT))
+    .align_y(Alignment::Center)
     .padding(iced::Padding::from([0.0, space::SM]))
     .style(move |_theme: &iced::Theme| container::Style {
         background: Some(Background::Color(palette.surface_raised)),

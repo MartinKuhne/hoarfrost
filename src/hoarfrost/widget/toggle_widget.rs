@@ -14,6 +14,7 @@ use crate::token::color::Palette;
 use crate::token::shape;
 use crate::token::size;
 use crate::token::space;
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::focusable::FocusableState;
 use crate::widget::toggle::{self, ToggleControl, TogglePolarity};
 use crate::widget::toggle_model::{
@@ -458,24 +459,35 @@ where
             CheckState::Unchecked => None,
         };
         if let Some(glyph) = mark_glyph {
-            renderer.fill_text(
-                text_core::Text {
-                    content: glyph.to_owned(),
-                    bounds: indicator.size(),
-                    size: Pixels(CHECKBOX_MARK_SIZE),
-                    line_height: LineHeight::Absolute(Pixels(indicator.height)),
-                    font: renderer.default_font(),
-                    align_x: text_core::Alignment::Center,
-                    align_y: alignment::Vertical::Center,
-                    shaping: text_core::Shaping::default(),
-                    wrapping: text_core::Wrapping::None,
-                },
-                // `fill_text` hangs centred text from its `position`, so the
-                // anchor is the box's centre — see [`toggle::mark_anchor`].
-                toggle::mark_anchor(indicator),
-                style.mark,
-                *viewport,
+            let mark_box = Rectangle::new(
+                Point::new(
+                    indicator.center_x() - CHECKBOX_MARK_SIZE / 2.0,
+                    indicator.center_y() - CHECKBOX_MARK_SIZE / 2.0,
+                ),
+                Size::new(CHECKBOX_MARK_SIZE, CHECKBOX_MARK_SIZE),
             );
+            if let Some(icon) = VectorIcon::from_glyph(glyph) {
+                vector_icon::draw_icon(renderer, icon, mark_box, style.mark);
+            } else {
+                renderer.fill_text(
+                    text_core::Text {
+                        content: glyph.to_owned(),
+                        bounds: indicator.size(),
+                        size: Pixels(CHECKBOX_MARK_SIZE),
+                        line_height: LineHeight::Absolute(Pixels(indicator.height)),
+                        font: renderer.default_font(),
+                        align_x: text_core::Alignment::Center,
+                        align_y: alignment::Vertical::Center,
+                        shaping: text_core::Shaping::Advanced,
+                        wrapping: text_core::Wrapping::None,
+                    },
+                    // `fill_text` hangs centred text from its `position`, so the
+                    // anchor is the box's centre — see [`toggle::mark_anchor`].
+                    toggle::mark_anchor(indicator),
+                    style.mark,
+                    *viewport,
+                );
+            }
         }
 
         // 3. Focus ring

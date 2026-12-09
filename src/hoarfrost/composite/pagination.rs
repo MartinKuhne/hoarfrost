@@ -17,13 +17,14 @@
 use crate::binding::Commit;
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
 use iced::advanced::widget::Operation;
 use iced::advanced::widget::tree::Tree;
 use iced::advanced::{Clipboard, Shell, Widget};
 use iced::mouse;
-use iced::{Element, Length, Rectangle, Size, Vector};
+use iced::{Color, Element, Length, Rectangle, Size, Vector};
 
 /// Height of the pagination bar — `size::CONTROL_MD` (32px, §3B.14).
 pub const BAR_HEIGHT: f32 = size::CONTROL_MD;
@@ -232,42 +233,46 @@ impl<'a, Message: 'a + Clone> PaginationBar<'a, Message, iced::Theme, iced::Rend
                 });
 
             let msg = on_page_size_change(Commit::new(opt));
-            let btn = iced::widget::button(opt_text)
-                .on_press(msg)
-                .height(BUTTON_SIZE)
-                .padding(iced::Padding {
-                    top: space::XXS,
-                    bottom: space::XXS,
-                    left: space::SM,
-                    right: space::SM,
-                })
-                .style(move |_theme: &iced::Theme, _status| {
-                    if is_selected {
-                        iced::widget::button::Style {
-                            background: Some(iced::Background::Color(palette.surface_overlay)),
-                            text_color: palette.text_strong,
-                            border: iced::Border {
-                                color: palette.border_strong,
-                                width: shape::BORDER_HAIRLINE,
-                                radius: shape::RADIUS_WIDGET.into(),
-                            },
-                            shadow: iced::Shadow::default(),
-                            snap: true,
-                        }
-                    } else {
-                        iced::widget::button::Style {
-                            background: None,
-                            text_color: palette.text_muted,
-                            border: iced::Border {
-                                color: palette.border_subtle,
-                                width: shape::BORDER_HAIRLINE,
-                                radius: shape::RADIUS_WIDGET.into(),
-                            },
-                            shadow: iced::Shadow::default(),
-                            snap: true,
-                        }
+            let btn = iced::widget::button(
+                iced::widget::container(opt_text)
+                    .height(Length::Fill)
+                    .align_y(iced::alignment::Vertical::Center),
+            )
+            .on_press(msg)
+            .height(BUTTON_SIZE)
+            .padding(iced::Padding {
+                top: 0.0,
+                bottom: 0.0,
+                left: space::SM,
+                right: space::SM,
+            })
+            .style(move |_theme: &iced::Theme, _status| {
+                if is_selected {
+                    iced::widget::button::Style {
+                        background: Some(iced::Background::Color(palette.surface_overlay)),
+                        text_color: palette.text_strong,
+                        border: iced::Border {
+                            color: palette.border_strong,
+                            width: shape::BORDER_HAIRLINE,
+                            radius: shape::RADIUS_WIDGET.into(),
+                        },
+                        shadow: iced::Shadow::default(),
+                        snap: true,
                     }
-                });
+                } else {
+                    iced::widget::button::Style {
+                        background: None,
+                        text_color: palette.text_muted,
+                        border: iced::Border {
+                            color: palette.border_subtle,
+                            width: shape::BORDER_HAIRLINE,
+                            radius: shape::RADIUS_WIDGET.into(),
+                        },
+                        shadow: iced::Shadow::default(),
+                        snap: true,
+                    }
+                }
+            });
 
             center_row = center_row.push(btn);
         }
@@ -281,46 +286,22 @@ impl<'a, Message: 'a + Clone> PaginationBar<'a, Message, iced::Theme, iced::Rend
         let page = model.page;
 
         // First button [⏮]
-        let first_btn = {
-            let txt = iced::widget::text(GLYPH_FIRST)
-                .size(typography::CAPTION.size)
-                .align_x(iced::alignment::Horizontal::Center)
-                .align_y(iced::alignment::Vertical::Center)
-                .color(if model.can_first() {
-                    palette.text_primary
-                } else {
-                    palette.text_disabled
-                });
-            let mut btn = iced::widget::button(txt)
-                .width(BUTTON_SIZE)
-                .height(BUTTON_SIZE)
-                .padding(iced::Padding::new(0.0));
-            if model.can_first() {
-                btn = btn.on_press(on_page_change(Commit::new(0)));
-            }
-            btn
-        };
+        let first_btn = transport_button(
+            GLYPH_FIRST,
+            model.can_first(),
+            palette,
+            model.can_first().then(|| on_page_change(Commit::new(0))),
+        );
 
         // Prev button [◀]
-        let prev_btn = {
-            let txt = iced::widget::text(GLYPH_PREV)
-                .size(typography::CAPTION.size)
-                .align_x(iced::alignment::Horizontal::Center)
-                .align_y(iced::alignment::Vertical::Center)
-                .color(if model.can_prev() {
-                    palette.text_primary
-                } else {
-                    palette.text_disabled
-                });
-            let mut btn = iced::widget::button(txt)
-                .width(BUTTON_SIZE)
-                .height(BUTTON_SIZE)
-                .padding(iced::Padding::new(0.0));
-            if model.can_prev() {
-                btn = btn.on_press(on_page_change(Commit::new(page.saturating_sub(1))));
-            }
-            btn
-        };
+        let prev_btn = transport_button(
+            GLYPH_PREV,
+            model.can_prev(),
+            palette,
+            model
+                .can_prev()
+                .then(|| on_page_change(Commit::new(page.saturating_sub(1)))),
+        );
 
         // Page indicator text
         let indicator_text = iced::widget::text(model.page_indicator())
@@ -330,46 +311,24 @@ impl<'a, Message: 'a + Clone> PaginationBar<'a, Message, iced::Theme, iced::Rend
             .color(palette.text_muted);
 
         // Next button [▶]
-        let next_btn = {
-            let txt = iced::widget::text(GLYPH_NEXT)
-                .size(typography::CAPTION.size)
-                .align_x(iced::alignment::Horizontal::Center)
-                .align_y(iced::alignment::Vertical::Center)
-                .color(if model.can_next() {
-                    palette.text_primary
-                } else {
-                    palette.text_disabled
-                });
-            let mut btn = iced::widget::button(txt)
-                .width(BUTTON_SIZE)
-                .height(BUTTON_SIZE)
-                .padding(iced::Padding::new(0.0));
-            if model.can_next() {
-                btn = btn.on_press(on_page_change(Commit::new(page + 1)));
-            }
-            btn
-        };
+        let next_btn = transport_button(
+            GLYPH_NEXT,
+            model.can_next(),
+            palette,
+            model
+                .can_next()
+                .then(|| on_page_change(Commit::new(page + 1))),
+        );
 
         // Last button [⏭]
-        let last_btn = {
-            let txt = iced::widget::text(GLYPH_LAST)
-                .size(typography::CAPTION.size)
-                .align_x(iced::alignment::Horizontal::Center)
-                .align_y(iced::alignment::Vertical::Center)
-                .color(if model.can_last() {
-                    palette.text_primary
-                } else {
-                    palette.text_disabled
-                });
-            let mut btn = iced::widget::button(txt)
-                .width(BUTTON_SIZE)
-                .height(BUTTON_SIZE)
-                .padding(iced::Padding::new(0.0));
-            if model.can_last() {
-                btn = btn.on_press(on_page_change(Commit::new(total.saturating_sub(1))));
-            }
-            btn
-        };
+        let last_btn = transport_button(
+            GLYPH_LAST,
+            model.can_last(),
+            palette,
+            model
+                .can_last()
+                .then(|| on_page_change(Commit::new(total.saturating_sub(1)))),
+        );
 
         let right_row = iced::widget::row![first_btn, prev_btn, indicator_text, next_btn, last_btn]
             .spacing(NAV_SPACING)
@@ -550,6 +509,69 @@ impl<'a, Message: 'a + Clone, Theme: 'a, Renderer: 'a + renderer::Renderer>
     fn from(widget: PaginationBar<'a, Message, Theme, Renderer>) -> Self {
         Element::new(widget)
     }
+}
+
+/// Build a subtle token-styled `28×28` transport icon button (`UIF-COMP-014`, `UIF-PRIN-006`).
+fn transport_button<'a, Message: 'a + Clone>(
+    glyph: &str,
+    enabled: bool,
+    palette: Palette,
+    on_press: Option<Message>,
+) -> Element<'a, Message> {
+    let content: Element<'a, Message> = if let Some(icon) = VectorIcon::from_glyph(glyph) {
+        vector_icon::icon_element_inherited(icon, typography::CAPTION.size)
+    } else {
+        iced::widget::text(glyph.to_owned())
+            .size(typography::CAPTION.size)
+            .line_height(typography::CAPTION.iced_line_height())
+            .into()
+    };
+
+    let centered = iced::widget::container(content)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .align_x(iced::alignment::Horizontal::Center)
+        .align_y(iced::alignment::Vertical::Center);
+
+    let mut btn = iced::widget::button(centered)
+        .width(BUTTON_SIZE)
+        .height(BUTTON_SIZE)
+        .padding(iced::Padding::new(0.0))
+        .style(move |_theme: &iced::Theme, status| {
+            let bg = if !enabled {
+                None
+            } else {
+                match status {
+                    iced::widget::button::Status::Hovered => {
+                        Some(iced::Background::Color(palette.surface_hover))
+                    }
+                    iced::widget::button::Status::Pressed => {
+                        Some(iced::Background::Color(palette.surface_active))
+                    }
+                    _ => None,
+                }
+            };
+            iced::widget::button::Style {
+                background: bg,
+                text_color: if enabled {
+                    palette.text_primary
+                } else {
+                    palette.text_disabled
+                },
+                border: iced::Border {
+                    color: Color::TRANSPARENT,
+                    width: 0.0,
+                    radius: shape::RADIUS_WIDGET.into(),
+                },
+                shadow: iced::Shadow::default(),
+                snap: true,
+            }
+        });
+
+    if let Some(msg) = on_press {
+        btn = btn.on_press(msg);
+    }
+    btn.into()
 }
 
 /// Helper function to construct a pagination bar element.
