@@ -31,9 +31,13 @@ hoarfrost-demo = { path = "../hoarfrost-demo" }
 # Feature set MUST match `hoarfrost`'s exactly (PLAN C3) or the re-exported
 # iced types on the two sides of the crate boundary do not line up. See
 # `src/hoarfrost/Cargo.toml` and `src/hoarfrost-demo/Cargo.toml`.
-iced = { version = "0.14.0", features = [
+iced = { version = "0.14.0", default-features = false, features = [
     "wgpu",
     "tiny-skia",
+    "crisp",
+    "web-colors",
+    "thread-pool",
+    "x11",
     "fira-sans",
     "advanced-shaping",
     "advanced",

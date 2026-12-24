@@ -199,8 +199,12 @@ gallery = ["all"]
 test-helpers = []
 
 [dependencies]
-# Same feature set the host application uses, minus `markdown` — this crate does not
-# render markdown, only framework widgets driven by semantic design tokens.
+# `default-features = false` drops `linux-theme-detection` (which pulls in
+# `mundy`, `zbus`, `serde*`, `zvariant*`, `zbus_names`, and `async-executor`)
+# and `wayland`. `thread-pool` and `x11` are kept explicitly to satisfy
+# `iced`'s non-WASM executor and Unix display-server compile guards (required
+# on Linux CI). `crisp` and `web-colors` add zero extra crates and preserve
+# rendering and golden-snapshot behaviour.
 #
 # `advanced` is added because it is the ONLY way a custom widget can
 # reach `iced_core`'s widget-author surface through `iced`. Without it
@@ -212,9 +216,13 @@ test-helpers = []
 # itself is `advanced = []` in both `iced_core` and `iced_widget`, so it
 # compiles in nothing new: it unlocks the re-export module and nothing
 # else. See INC-10 in `doc/planning/hoarfrost-tasks.md`.
-iced = { version = "0.14.0", features = [
+iced = { version = "0.14.0", default-features = false, features = [
     "wgpu",
     "tiny-skia",
+    "crisp",
+    "web-colors",
+    "thread-pool",
+    "x11",
     "fira-sans",
     "advanced-shaping",
     "advanced",
@@ -249,6 +257,5 @@ iced_runtime = "0.14.0"
 # still drives one `iced_test::Simulator`, and a dev-dependency never
 # enters the published graph, so it costs a consumer nothing.
 iced_test = "0.14.0"
-proptest = "1.4"
 
 

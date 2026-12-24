@@ -35,9 +35,9 @@ Machine-oriented reference for the `hoarfrost` crate, written for AI coding agen
 |---|---|
 | Language | Rust, edition 2024 |
 | UI framework | [iced](https://github.com/iced-rs/iced) `0.14.0` |
-| Required iced features | `wgpu`, `tiny-skia`, `fira-sans`, `advanced-shaping`, `advanced` |
+| Required iced features | `default-features = false`; `wgpu`, `tiny-skia`, `crisp`, `web-colors`, `thread-pool`, `x11`, `fira-sans`, `advanced-shaping`, `advanced` |
 | Direct dependencies | `iced`, `iced_futures`, `iced_renderer`, `iced_runtime` (all `0.14.0`) |
-| Dev dependencies | `iced_test 0.14.0`, `proptest 1.4` |
+| Dev dependencies | `iced_test 0.14.0` |
 | Rendering targets | `wgpu` and `tiny-skia`; a headless software renderer is exposed for tests |
 | `unsafe` code | None. The crate contains no `unsafe` blocks. |
 
@@ -50,8 +50,9 @@ The `advanced` iced feature is **REQUIRED**. Without it, `iced::advanced` is `cf
 ```toml
 [dependencies]
 hoarfrost = "0.14.2"
-iced = { version = "0.14.0", features = [
-    "wgpu", "tiny-skia", "fira-sans", "advanced-shaping", "advanced",
+iced = { version = "0.14.0", default-features = false, features = [
+    "wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "x11",
+    "fira-sans", "advanced-shaping", "advanced",
 ] }
 ```
 
@@ -13478,9 +13479,13 @@ Hoarfrost integrates with the standard Rust GUI ecosystem through strict, non-op
 
 ```toml
 [dependencies]
-iced = { version = "0.14.0", features = [
+iced = { version = "0.14.0", default-features = false, features = [
     "wgpu",
     "tiny-skia",
+    "crisp",
+    "web-colors",
+    "thread-pool",
+    "x11",
     "fira-sans",
     "advanced-shaping",
     "advanced",
@@ -13491,7 +13496,6 @@ iced_runtime = "0.14.0"
 
 [dev-dependencies]
 iced_test = "0.14.0"
-proptest = "1.4"
 ```
 
 #### Why `iced/advanced` is Mandatory
