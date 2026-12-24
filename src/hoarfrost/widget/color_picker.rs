@@ -18,7 +18,7 @@
 
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
-use iced::advanced::text as text_core;
+use iced::advanced::text::{self as text_core, Paragraph as _};
 use iced::advanced::widget::operation::{self, Operation};
 use iced::advanced::widget::{Tree, Widget, tree};
 use iced::advanced::{Clipboard, Shell};
@@ -34,6 +34,7 @@ use crate::binding::{Cancel, Commit, Live};
 use crate::token::color::Palette;
 use crate::token::contrast::contrast_ratio;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::focus::{self, FocusPlacement};
 use crate::widget::focusable::FocusableState;
 
@@ -1120,7 +1121,7 @@ where
         let text_area = Rectangle {
             x: text_x,
             y: bounds.y,
-            width: bounds.width - text_x - size::ICON_SM - space::MD,
+            width: (bounds.x + bounds.width - text_x - size::ICON_SM - space::MD).max(0.0),
             height: bounds.height,
         };
 
@@ -1141,7 +1142,7 @@ where
             *viewport,
         );
 
-        // Trailing dropdown chevron glyph (§3.12)
+        // Trailing dropdown chevron vector icon (§3.12, UIF-PRIN-006)
         let chevron_bounds = Rectangle {
             x: bounds.x + bounds.width - size::ICON_SM - space::MD,
             y: bounds.y,
@@ -1159,22 +1160,14 @@ where
             self.palette.text_muted
         };
 
-        renderer.fill_text(
-            text_core::Text {
-                content: chevron_glyph.to_owned(),
-                bounds: chevron_bounds.size(),
-                size: Pixels(size::ICON_SM),
-                line_height: text_core::LineHeight::Absolute(Pixels(chevron_bounds.height)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            chevron_bounds.center(),
-            chevron_color,
-            *viewport,
-        );
+        if let Some(icon) = VectorIcon::from_glyph(chevron_glyph) {
+            vector_icon::draw_icon(
+                renderer,
+                icon,
+                centered_icon_rect(chevron_bounds, size::ICON_SM),
+                chevron_color,
+            );
+        }
     }
 }
 
@@ -1959,7 +1952,8 @@ where
         let text_area = Rectangle {
             x: text_x,
             y: trigger_bounds.y,
-            width: trigger_bounds.width - text_x - size::ICON_SM - space::MD,
+            width: (trigger_bounds.x + trigger_bounds.width - text_x - size::ICON_SM - space::MD)
+                .max(0.0),
             height: trigger_bounds.height,
         };
 
@@ -1980,7 +1974,7 @@ where
             *viewport,
         );
 
-        // Trailing dropdown chevron glyph (§3.12)
+        // Trailing dropdown chevron vector icon (§3.12, UIF-PRIN-006)
         let chevron_bounds = Rectangle {
             x: trigger_bounds.x + trigger_bounds.width - size::ICON_SM - space::MD,
             y: trigger_bounds.y,
@@ -1998,22 +1992,14 @@ where
             self.palette.text_muted
         };
 
-        renderer.fill_text(
-            text_core::Text {
-                content: chevron_glyph.to_owned(),
-                bounds: chevron_bounds.size(),
-                size: Pixels(size::ICON_SM),
-                line_height: text_core::LineHeight::Absolute(Pixels(chevron_bounds.height)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            chevron_bounds.center(),
-            chevron_color,
-            *viewport,
-        );
+        if let Some(icon) = VectorIcon::from_glyph(chevron_glyph) {
+            vector_icon::draw_icon(
+                renderer,
+                icon,
+                centered_icon_rect(chevron_bounds, size::ICON_SM),
+                chevron_color,
+            );
+        }
 
         // -------------------------------------------------------------------
         // 2. Draw ColorPicker Flyout Surface when Open (§3.12, Z-Band 2, Escape Rank 3)
@@ -2349,7 +2335,7 @@ where
                 (ICON_WARN, BADGE_FAIL, self.palette.status_danger_text)
             };
 
-            let chip_label = format!("{icon} {ratio:.2}:1 {badge_text}");
+            let chip_label = format!("{ratio:.2}:1 {badge_text}");
 
             renderer.fill_quad(
                 renderer::Quad {
@@ -2364,21 +2350,15 @@ where
                 Background::Color(self.palette.surface_raised),
             );
 
-            renderer.fill_text(
-                text_core::Text {
-                    content: chip_label,
-                    bounds: contrast_bounds.size(),
-                    size: Pixels(typography::CAPTION.size),
-                    line_height: text_core::LineHeight::Absolute(Pixels(contrast_bounds.height)),
-                    font: renderer.default_font(),
-                    align_x: text_core::Alignment::Center,
-                    align_y: alignment::Vertical::Center,
-                    shaping: text_core::Shaping::default(),
-                    wrapping: text_core::Wrapping::None,
-                },
-                contrast_bounds.center(),
+            draw_icon_and_label_centered(
+                renderer,
+                contrast_bounds,
+                VectorIcon::from_glyph(icon),
+                typography::CAPTION.size,
+                &chip_label,
+                typography::CAPTION.size,
                 status_color,
-                *viewport,
+                viewport,
             );
         }
 
@@ -2440,25 +2420,103 @@ where
             },
             Background::Color(apply_fill),
         );
-        renderer.fill_text(
-            text_core::Text {
-                content: LABEL_APPLY.to_owned(),
-                bounds: flyout.apply_button_bounds.size(),
-                size: Pixels(typography::CAPTION.size),
-                line_height: text_core::LineHeight::Absolute(Pixels(
-                    flyout.apply_button_bounds.height,
-                )),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            flyout.apply_button_bounds.center(),
+        let apply_label = LABEL_APPLY.trim_start_matches('\u{2713}').trim_start();
+        draw_icon_and_label_centered(
+            renderer,
+            flyout.apply_button_bounds,
+            Some(VectorIcon::Check),
+            typography::CAPTION.size,
+            apply_label,
+            typography::CAPTION.size,
             self.palette.text_strong,
-            *viewport,
+            viewport,
         );
     }
+}
+
+/// Compute a centered `side × side` square inside `slot`.
+fn centered_icon_rect(slot: Rectangle, side: f32) -> Rectangle {
+    Rectangle {
+        x: slot.x + (slot.width - side) / 2.0,
+        y: slot.y + (slot.height - side) / 2.0,
+        width: side,
+        height: side,
+    }
+}
+
+/// Measure single-line text width through paragraph layout.
+fn measure_text_width<Renderer: text_core::Renderer<Font = iced::Font>>(
+    _renderer: &Renderer,
+    content: &str,
+    size: f32,
+    font: iced::Font,
+) -> f32 {
+    let paragraph = <Renderer::Paragraph as text_core::Paragraph>::with_text(text_core::Text {
+        content,
+        bounds: Size::INFINITE,
+        size: Pixels(size),
+        line_height: text_core::LineHeight::default(),
+        font,
+        align_x: text_core::Alignment::Left,
+        align_y: alignment::Vertical::Top,
+        shaping: text_core::Shaping::default(),
+        wrapping: text_core::Wrapping::None,
+    });
+    let measured = paragraph.min_bounds().width;
+    if measured > 0.0 {
+        measured
+    } else {
+        content.len() as f32 * (size * 0.6)
+    }
+}
+
+/// Draw a leading vector icon paired with a label, horizontally and vertically centered in `bounds`.
+#[allow(clippy::too_many_arguments)]
+fn draw_icon_and_label_centered<Renderer>(
+    renderer: &mut Renderer,
+    bounds: Rectangle,
+    icon: Option<VectorIcon>,
+    icon_side: f32,
+    label: &str,
+    text_size: f32,
+    color: Color,
+    viewport: &Rectangle,
+) where
+    Renderer: renderer::Renderer + text_core::Renderer<Font = iced::Font>,
+{
+    let font = renderer.default_font();
+    let label_w = measure_text_width(renderer, label, text_size, font);
+    let text_x = if let Some(vector_icon) = icon {
+        let total_w = icon_side + space::XS + label_w;
+        let start_x = bounds.center_x() - total_w / 2.0;
+        let icon_rect = Rectangle {
+            x: start_x,
+            y: bounds.center_y() - icon_side / 2.0,
+            width: icon_side,
+            height: icon_side,
+        };
+        vector_icon::draw_icon(renderer, vector_icon, icon_rect, color);
+        start_x + icon_side + space::XS
+    } else {
+        bounds.center_x() - label_w / 2.0
+    };
+
+    renderer.fill_text(
+        text_core::Text {
+            content: label.to_owned(),
+            bounds: Size::new((label_w + space::XS).max(0.0), bounds.height),
+            size: Pixels(text_size),
+            line_height: text_core::LineHeight::Absolute(Pixels(bounds.height)),
+            font,
+            align_x: text_core::Alignment::Left,
+            align_y: alignment::Vertical::Center,
+            shaping: text_core::Shaping::default(),
+            wrapping: text_core::Wrapping::None,
+        },
+        Point::new(text_x, bounds.center_y()),
+        color,
+        *viewport,
+    );
 }
 
 impl<'a, Message, Theme, Renderer> From<ColorPicker<'a, Message>>

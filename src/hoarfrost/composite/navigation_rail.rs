@@ -27,6 +27,7 @@ use crate::surface::tooltip::hover::{DismissReason, HoverController, TimeMs};
 use crate::surface::tooltip::warm::WarmSession;
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::badge::resolve_style as resolve_badge_style;
 use crate::widget::badge_model::BadgeModel;
 use crate::widget::focusable::FocusableState;
@@ -887,22 +888,15 @@ where
                 iced::Background::Color(palette.surface_hover),
             );
         }
-        renderer.fill_text(
-            text_core::Text {
-                content: GLYPH_TOGGLE.to_string(),
-                bounds: toggle_rect.size(),
-                size: Pixels(ICON_SIZE),
-                line_height: LineHeight::Absolute(Pixels(TOGGLE_SIZE)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            toggle_rect.center(),
-            palette.text_primary,
-            *viewport,
-        );
+        let toggle_icon_box = Rectangle {
+            x: toggle_rect.x + (toggle_rect.width - ICON_SIZE) / 2.0,
+            y: toggle_rect.y + (toggle_rect.height - ICON_SIZE) / 2.0,
+            width: ICON_SIZE,
+            height: ICON_SIZE,
+        };
+        if let Some(icon) = VectorIcon::from_glyph(GLYPH_TOGGLE) {
+            vector_icon::draw_icon(renderer, icon, toggle_icon_box, palette.text_primary);
+        }
 
         // Bottom items calculation
         let bottom_count = self.model.bottom_items.len();
@@ -998,26 +992,42 @@ where
                 palette.text_primary
             };
 
+            let draw_dest_icon = |renderer: &mut Renderer, icon_box: Rectangle| {
+                if let Some(vi) = VectorIcon::from_glyph(&item.icon.0) {
+                    renderer.with_layer(clip_rect, |renderer| {
+                        vector_icon::draw_icon(renderer, vi, icon_box, fg_color);
+                    });
+                } else {
+                    renderer.fill_text(
+                        text_core::Text {
+                            content: item.icon.0.clone(),
+                            bounds: icon_box.size(),
+                            size: Pixels(ICON_SIZE),
+                            line_height: LineHeight::Absolute(Pixels(ICON_SIZE)),
+                            font: renderer.default_font(),
+                            align_x: text_core::Alignment::Center,
+                            align_y: alignment::Vertical::Center,
+                            shaping: text_core::Shaping::Advanced,
+                            wrapping: text_core::Wrapping::None,
+                        },
+                        icon_box.center(),
+                        fg_color,
+                        clip_rect,
+                    );
+                }
+            };
+
             if self.model.expanded {
                 // Expanded layout: 16px icon, 13px label, optional trailing badge
                 let icon_x = item_rect.x + space::MD;
                 let icon_y = item_rect.y + (ROW_HEIGHT - ICON_SIZE) / 2.0;
-                renderer.fill_text(
-                    text_core::Text {
-                        content: item.icon.0.clone(),
-                        bounds: Size::new(ICON_SIZE, ICON_SIZE),
-                        size: Pixels(ICON_SIZE),
-                        line_height: LineHeight::Absolute(Pixels(ICON_SIZE)),
-                        font: renderer.default_font(),
-                        align_x: text_core::Alignment::Center,
-                        align_y: alignment::Vertical::Center,
-                        shaping: text_core::Shaping::default(),
-                        wrapping: text_core::Wrapping::None,
-                    },
-                    Point::new(icon_x + ICON_SIZE / 2.0, icon_y + ICON_SIZE / 2.0),
-                    fg_color,
-                    clip_rect,
-                );
+                let icon_box = Rectangle {
+                    x: icon_x,
+                    y: icon_y,
+                    width: ICON_SIZE,
+                    height: ICON_SIZE,
+                };
+                draw_dest_icon(renderer, icon_box);
 
                 // Label (13px Medium UI_COMPACT)
                 let label_x = icon_x + ICON_SIZE + space::SM;
@@ -1098,22 +1108,13 @@ where
                 // Compact layout: Centered 16px icon inside 48px cell, optional count/dot badge
                 let icon_x = item_rect.x + (COMPACT_WIDTH - ICON_SIZE) / 2.0;
                 let icon_y = item_rect.y + (ROW_HEIGHT - ICON_SIZE) / 2.0;
-                renderer.fill_text(
-                    text_core::Text {
-                        content: item.icon.0.clone(),
-                        bounds: Size::new(ICON_SIZE, ICON_SIZE),
-                        size: Pixels(ICON_SIZE),
-                        line_height: LineHeight::Absolute(Pixels(ICON_SIZE)),
-                        font: renderer.default_font(),
-                        align_x: text_core::Alignment::Center,
-                        align_y: alignment::Vertical::Center,
-                        shaping: text_core::Shaping::default(),
-                        wrapping: text_core::Wrapping::None,
-                    },
-                    Point::new(icon_x + ICON_SIZE / 2.0, icon_y + ICON_SIZE / 2.0),
-                    fg_color,
-                    clip_rect,
-                );
+                let icon_box = Rectangle {
+                    x: icon_x,
+                    y: icon_y,
+                    width: ICON_SIZE,
+                    height: ICON_SIZE,
+                };
+                draw_dest_icon(renderer, icon_box);
 
                 // Compact Badge dot / count marker
                 if let Some(badge) = &item.badge

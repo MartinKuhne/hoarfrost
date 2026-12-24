@@ -63,6 +63,7 @@ use std::path::{Path, PathBuf};
 
 use crate::binding::Controlled;
 use crate::test_helpers::Capture;
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::toggle::{self, ToggleControl};
 use crate::widget::toggle_model::{CheckState, RadioGroupModel, RadioOption};
 use crate::widget::toggle_widget::{
@@ -470,16 +471,13 @@ fn iced_text_frame(
 
 /// Paints **only** the mark layer `Checkbox::draw` paints.
 ///
-/// The `text_core::Text` below is a line-for-line copy of the call in
-/// `widget/toggle_widget.rs::Checkbox::draw` — same `bounds`, same `size`,
-/// same `LineHeight::Absolute(Pixels(indicator.height))`, same centring,
-/// and the same [`toggle::mark_anchor`] position — with the indicator quad
-/// removed. Replaying it over a plain background is what isolates the
-/// mark's ink: the checked/unchecked frame diff cannot, because the
-/// polarity flip repaints the whole box fill.
-///
-/// The anchor comes from the widget's own helper rather than a hand-written
-/// point, so the replay cannot drift from the call it is meant to mirror.
+/// Mirrors `widget/toggle_widget.rs::Checkbox::draw`: resolves `glyph`
+/// through [`VectorIcon::from_glyph`] into a centred `mark_size × mark_size`
+/// box inside `indicator` and paints pure `fill_quad` geometry via
+/// [`vector_icon::draw_icon`], falling back to `fill_text` at
+/// [`toggle::mark_anchor`] only for non-icon strings. Replaying it over a
+/// plain background is what isolates the mark's ink without the indicator
+/// box fill.
 pub struct MarkProbe {
     glyph: String,
     origin: Point,
@@ -531,22 +529,34 @@ where
         viewport: &Rectangle,
     ) {
         let indicator = Rectangle::new(self.origin, self.box_size);
-        renderer.fill_text(
-            text_core::Text {
-                content: self.glyph.clone(),
-                bounds: self.box_size,
-                size: Pixels(self.mark_size),
-                line_height: LineHeight::Absolute(Pixels(self.box_size.height)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            toggle::mark_anchor(indicator),
-            self.color,
-            *viewport,
-        );
+        if let Some(icon) = VectorIcon::from_glyph(&self.glyph) {
+            let center = indicator.center();
+            let mark_box = Rectangle::new(
+                Point::new(
+                    center.x - self.mark_size / 2.0,
+                    center.y - self.mark_size / 2.0,
+                ),
+                Size::new(self.mark_size, self.mark_size),
+            );
+            vector_icon::draw_icon(renderer, icon, mark_box, self.color);
+        } else {
+            renderer.fill_text(
+                text_core::Text {
+                    content: self.glyph.clone(),
+                    bounds: self.box_size,
+                    size: Pixels(self.mark_size),
+                    line_height: LineHeight::Absolute(Pixels(self.box_size.height)),
+                    font: renderer.default_font(),
+                    align_x: text_core::Alignment::Center,
+                    align_y: alignment::Vertical::Center,
+                    shaping: text_core::Shaping::default(),
+                    wrapping: text_core::Wrapping::None,
+                },
+                toggle::mark_anchor(indicator),
+                self.color,
+                *viewport,
+            );
+        }
     }
 }
 
@@ -2115,9 +2125,18 @@ pub struct LedgerEntry {
     pub location: String,
     /// Whether the bundled render font draws it without falling back.
     pub render_font_has: bool,
+    /// Whether drawn [`vector_icon`] geometry guarantees this symbol (`G-6`).
+    pub vector_icon_covers: bool,
 }
 
 impl LedgerEntry {
+    /// Whether this symbol is guaranteed without host font fallback — either
+    /// by the bundled `Fira Sans` cmap or by [`vector_icon`] drawn geometry.
+    #[must_use]
+    pub const fn is_guaranteed(&self) -> bool {
+        self.render_font_has || self.vector_icon_covers
+    }
+
     /// A printable row for reports.
     #[must_use]
     pub fn row(&self) -> String {
@@ -2129,6 +2148,8 @@ impl LedgerEntry {
             self.location,
             if self.render_font_has {
                 "bundled"
+            } else if self.vector_icon_covers {
+                "vector-geometry"
             } else {
                 "HOST FALLBACK"
             },
@@ -2172,6 +2193,7 @@ pub fn ledger_from(glyphs: Vec<GlyphConst>) -> Vec<LedgerEntry> {
             constant: g.name,
             location: g.location,
             render_font_has: g.in_render_font,
+            vector_icon_covers: vector_icon::covers(g.ch),
         })
         .collect()
 }
@@ -2198,12 +2220,23 @@ pub fn unclassified_symbols() -> Vec<char> {
     unclassified_among(&ledger())
 }
 
-/// The icon symbols the framework cannot guarantee today.
+/// The icon symbols absent from the bundled render font's cmap.
 #[must_use]
 pub fn unguaranteed_icons() -> Vec<LedgerEntry> {
     ledger()
         .into_iter()
         .filter(|e| e.class == Some(SymbolClass::Icon) && !e.render_font_has)
+        .collect()
+}
+
+/// The icon symbols still lacking both bundled-font and drawn-geometry coverage (`G-6`).
+///
+/// Empty once [`vector_icon`] covers the entire [`ICON_SYMBOLS`] inventory.
+#[must_use]
+pub fn unguaranteed_after_geometry() -> Vec<LedgerEntry> {
+    ledger()
+        .into_iter()
+        .filter(|e| e.class == Some(SymbolClass::Icon) && !e.is_guaranteed())
         .collect()
 }
 

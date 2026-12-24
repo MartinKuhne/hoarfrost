@@ -1,5 +1,5 @@
 # viewport 600.00 x 900.00
-# named 111 / anonymous 957
+# named 111 / anonymous 953
 demo.atoms.button.Danger.busy [focusable] | 280.00 156.00 88.00 32.00 | 280.00 156.00 88.00 32.00
 demo.atoms.button.Danger.live [focusable] | 88.00 156.00 88.00 32.00 | 88.00 156.00 88.00 32.00
 demo.atoms.button.Ghost.busy [focusable] | 280.00 120.00 88.00 32.00 | 280.00 120.00 88.00 32.00

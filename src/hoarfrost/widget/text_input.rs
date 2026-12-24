@@ -170,6 +170,7 @@ use crate::state::{self, BaseState, InteractionInput, VisualState};
 use crate::token::color::Palette;
 use crate::token::contrast;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::button_widget::Layer;
 use crate::widget::focus;
 use crate::widget::text_input_controller::TextInputController;
@@ -1912,6 +1913,19 @@ fn draw_slot_glyph<Renderer: text_core::Renderer>(
     color: Color,
     viewport: &Rectangle,
 ) {
+    let icon_box = Rectangle::new(
+        iced::Point::new(
+            slot.center_x() - SLOT_GLYPH_SIZE / 2.0,
+            slot.center_y() - SLOT_GLYPH_SIZE / 2.0,
+        ),
+        Size::new(SLOT_GLYPH_SIZE, SLOT_GLYPH_SIZE),
+    );
+
+    if let Some(icon) = VectorIcon::from_codepoint(glyph) {
+        vector_icon::draw_icon(renderer, icon, icon_box, color);
+        return;
+    }
+
     let mut buffer = [0_u8; 4];
 
     renderer.fill_text(
@@ -1925,10 +1939,10 @@ fn draw_slot_glyph<Renderer: text_core::Renderer>(
             font: renderer.default_font(),
             align_x: text_core::Alignment::Center,
             align_y: alignment::Vertical::Center,
-            shaping: Shaping::Basic,
+            shaping: Shaping::Advanced,
             wrapping: Wrapping::None,
         },
-        slot.position(),
+        slot.center(),
         color,
         *viewport,
     );

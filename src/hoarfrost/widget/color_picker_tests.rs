@@ -2185,3 +2185,203 @@ fn with_id_names_the_swatch_button_for_the_focus_router() {
         "defect 03: widget_id reports the name `with_id` installed"
     );
 }
+
+fn masked_ink_rect(
+    frame: &crate::test_helpers::Frame,
+    rect: Rectangle,
+    bg: Color,
+) -> Option<(Rectangle, usize)> {
+    let mask = frame.mask_against(bg, crate::test_helpers::SURFACE_TOLERANCE);
+    let scale = frame.scale();
+    let phys = frame.physical_size();
+    let x0 = (rect.x * scale).ceil().max(0.0) as u32;
+    let y0 = (rect.y * scale).ceil().max(0.0) as u32;
+    let x1 = ((rect.x + rect.width) * scale).floor().max(0.0) as u32;
+    let y1 = ((rect.y + rect.height) * scale).floor().max(0.0) as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+    let mut count = 0usize;
+    for py in y0..y1.min(phys.height) {
+        for px in x0..x1.min(phys.width) {
+            if mask[(py * phys.width + px) as usize] {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px);
+                max_y = max_y.max(py);
+                count += 1;
+            }
+        }
+    }
+    if count == 0 {
+        return None;
+    }
+    Some((
+        Rectangle::new(
+            Point::new(min_x as f32 / scale, min_y as f32 / scale),
+            Size::new(
+                (max_x - min_x + 1) as f32 / scale,
+                (max_y - min_y + 1) as f32 / scale,
+            ),
+        ),
+        count,
+    ))
+}
+
+#[test]
+fn test_color_picker_symbol_and_offset_alignment_regression() {
+    use crate::test_helpers::Capture;
+
+    let palette = Palette::dark();
+    let mut capture = Capture::new();
+    let offset_x = 180.0;
+    let viewport = Size::new(460.0, 480.0);
+
+    // 1. ColorSwatchButton at non-zero x offset: hex label must not be clipped by absolute text_x,
+    //    and chevron vector icon must center in its trailing slot.
+    let swatch_model = ColorPickerModel::new(Rgba8::from_rgb(0xFF, 0xFF, 0xFF));
+    let swatch_root: Element<'_, PickerMsg> = iced::widget::container(
+        color_swatch_button::<PickerMsg>(&swatch_model).with_height(TRIGGER_HEIGHT_MD),
+    )
+    .padding(iced::Padding {
+        top: 0.0,
+        right: 0.0,
+        bottom: 0.0,
+        left: offset_x,
+    })
+    .into();
+    let swatch_frame = capture.frame(viewport, swatch_root);
+
+    let text_x = offset_x + space::MD + PREVIEW_WELL_SIZE + space::MD;
+    let text_w = COLOR_FLYOUT_WIDTH
+        - (space::MD + PREVIEW_WELL_SIZE + space::MD)
+        - size::ICON_SM
+        - space::MD;
+    let swatch_text_rect = Rectangle::new(
+        Point::new(text_x, 2.0),
+        Size::new(text_w, TRIGGER_HEIGHT_MD - 4.0),
+    );
+    let (swatch_text_ink, swatch_text_px) =
+        masked_ink_rect(&swatch_frame, swatch_text_rect, palette.surface_active)
+            .expect("ColorSwatchButton at x=180 must still paint its hex label");
+    assert!(
+        swatch_text_px >= 20,
+        "ColorSwatchButton hex label must not be clipped at non-zero x offset (px={swatch_text_px})"
+    );
+    assert!(
+        (swatch_text_ink.center_y() - TRIGGER_HEIGHT_MD / 2.0).abs() <= 1.25,
+        "ColorSwatchButton hex label center_y {:.2} drifted from trigger center {:.2}",
+        swatch_text_ink.center_y(),
+        TRIGGER_HEIGHT_MD / 2.0
+    );
+
+    let swatch_chevron = Rectangle::new(
+        Point::new(
+            offset_x + COLOR_FLYOUT_WIDTH - size::ICON_SM - space::MD,
+            2.0,
+        ),
+        Size::new(size::ICON_SM, TRIGGER_HEIGHT_MD - 4.0),
+    );
+    let (swatch_chev_ink, _) =
+        masked_ink_rect(&swatch_frame, swatch_chevron, palette.surface_active)
+            .expect("ColorSwatchButton must paint trailing chevron vector icon");
+    assert!(
+        (swatch_chev_ink.center_y() - TRIGGER_HEIGHT_MD / 2.0).abs() <= 0.75,
+        "ColorSwatchButton chevron center_y {:.2} drifted from trigger center {:.2}",
+        swatch_chev_ink.center_y(),
+        TRIGGER_HEIGHT_MD / 2.0
+    );
+    assert!(
+        (swatch_chev_ink.center_x() - swatch_chevron.center_x()).abs() <= 0.75,
+        "ColorSwatchButton chevron center_x {:.2} drifted from slot center {:.2}",
+        swatch_chev_ink.center_x(),
+        swatch_chevron.center_x()
+    );
+
+    // 2. Open ColorPicker at non-zero x offset with WCAG contrast reference:
+    //    trigger hex label, trigger chevron, flyout contrast chip icon+text, and Apply button icon+text.
+    let picker_model = ColorPickerModel::new(Rgba8::from_rgb(0xFF, 0xFF, 0xFF))
+        .with_open(true)
+        .with_contrast_reference(Rgba8::from_rgb(0, 0, 0));
+    let flyout = ColorFlyoutLayout::compute(
+        Point::new(offset_x, TRIGGER_HEIGHT_MD + space::XS),
+        &picker_model,
+    );
+    let picker_root: Element<'_, PickerMsg> = iced::widget::container(picker(picker_model))
+        .padding(iced::Padding {
+            top: 0.0,
+            right: 0.0,
+            bottom: 0.0,
+            left: offset_x,
+        })
+        .into();
+    let picker_frame = capture.frame(viewport, picker_root);
+
+    let (picker_text_ink, picker_text_px) =
+        masked_ink_rect(&picker_frame, swatch_text_rect, palette.surface_active)
+            .expect("ColorPicker at x=180 must still paint its hex label");
+    assert!(
+        picker_text_px >= 20,
+        "ColorPicker hex label must not be clipped at non-zero x offset (px={picker_text_px})"
+    );
+    assert!(
+        (picker_text_ink.center_y() - TRIGGER_HEIGHT_MD / 2.0).abs() <= 1.25,
+        "ColorPicker hex label center_y {:.2} drifted from trigger center {:.2}",
+        picker_text_ink.center_y(),
+        TRIGGER_HEIGHT_MD / 2.0
+    );
+
+    let (picker_chev_ink, _) =
+        masked_ink_rect(&picker_frame, swatch_chevron, palette.surface_active)
+            .expect("ColorPicker must paint trailing chevron vector icon");
+    assert!(
+        (picker_chev_ink.center_y() - TRIGGER_HEIGHT_MD / 2.0).abs() <= 0.75,
+        "ColorPicker chevron center_y {:.2} drifted from trigger center {:.2}",
+        picker_chev_ink.center_y(),
+        TRIGGER_HEIGHT_MD / 2.0
+    );
+
+    let contrast_bounds = flyout.contrast_bounds.expect("contrast chip laid out");
+    let contrast_interior = Rectangle::new(
+        Point::new(contrast_bounds.x + 2.0, contrast_bounds.y + 2.0),
+        Size::new(contrast_bounds.width - 4.0, contrast_bounds.height - 4.0),
+    );
+    let (contrast_ink, _) =
+        masked_ink_rect(&picker_frame, contrast_interior, palette.surface_raised)
+            .expect("contrast chip must paint icon and label ink");
+    let contrast_icon_slice = Rectangle::new(
+        Point::new(contrast_ink.x, contrast_interior.y),
+        Size::new(typography::CAPTION.size, contrast_interior.height),
+    );
+    let (contrast_icon_ink, _) =
+        masked_ink_rect(&picker_frame, contrast_icon_slice, palette.surface_raised)
+            .expect("contrast chip leading vector icon must paint ink");
+    assert!(
+        (contrast_icon_ink.center_y() - contrast_bounds.center_y()).abs() <= 0.75,
+        "contrast chip icon center_y {:.2} drifted from chip center {:.2}",
+        contrast_icon_ink.center_y(),
+        contrast_bounds.center_y()
+    );
+
+    let apply_bounds = flyout.apply_button_bounds;
+    let apply_interior = Rectangle::new(
+        Point::new(apply_bounds.x + 2.0, apply_bounds.y + 2.0),
+        Size::new(apply_bounds.width - 4.0, apply_bounds.height - 4.0),
+    );
+    let (apply_ink, _) = masked_ink_rect(&picker_frame, apply_interior, palette.accent_fill)
+        .expect("Apply button must paint checkmark icon and label");
+    let apply_icon_slice = Rectangle::new(
+        Point::new(apply_ink.x, apply_interior.y),
+        Size::new(typography::CAPTION.size, apply_interior.height),
+    );
+    let (apply_icon_ink, _) = masked_ink_rect(&picker_frame, apply_icon_slice, palette.accent_fill)
+        .expect("Apply button leading checkmark icon must paint ink");
+    assert!(
+        (apply_icon_ink.center_y() - apply_bounds.center_y()).abs() <= 0.75,
+        "Apply button checkmark center_y {:.2} drifted from button center {:.2}",
+        apply_icon_ink.center_y(),
+        apply_bounds.center_y()
+    );
+}

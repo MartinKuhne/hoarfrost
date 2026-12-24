@@ -934,3 +934,128 @@ fn test_the_seam_and_the_perimeter_are_the_same_hairline() {
         perimeter.border.width,
     );
 }
+
+fn split_region_ink(
+    frame: &crate::test_helpers::Frame,
+    region: Rectangle,
+    bg: Color,
+    scale: f32,
+) -> Option<Rectangle> {
+    let bg_rgb = [
+        (bg.r * 255.0).round() as i32,
+        (bg.g * 255.0).round() as i32,
+        (bg.b * 255.0).round() as i32,
+    ];
+    let x0 = (region.x * scale).round().max(0.0) as u32;
+    let y0 = (region.y * scale).round().max(0.0) as u32;
+    let x1 = ((region.x + region.width) * scale)
+        .round()
+        .min(frame.physical_size().width as f32) as u32;
+    let y1 = ((region.y + region.height) * scale)
+        .round()
+        .min(frame.physical_size().height as f32) as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+
+    for py in y0..y1 {
+        for px in x0..x1 {
+            let p = frame.pixel(px as f32 / scale, py as f32 / scale);
+            let delta = (p[0] as i32 - bg_rgb[0])
+                .abs()
+                .max((p[1] as i32 - bg_rgb[1]).abs())
+                .max((p[2] as i32 - bg_rgb[2]).abs());
+            if delta > 6 {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px + 1);
+                max_y = max_y.max(py + 1);
+            }
+        }
+    }
+
+    if max_x == 0 || max_y == 0 {
+        return None;
+    }
+
+    Some(Rectangle::new(
+        Point::new(min_x as f32 / scale, min_y as f32 / scale),
+        Size::new(
+            (max_x - min_x) as f32 / scale,
+            (max_y - min_y) as f32 / scale,
+        ),
+    ))
+}
+
+#[test]
+fn test_split_button_chevron_and_label_share_vertical_center() {
+    const SCALE: f32 = 4.0;
+    const PROBE_BG: Color = Color {
+        r: 1.0,
+        g: 0.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let p = palette();
+    let model = SplitButtonModel::primary("HH", sample_rows());
+    let mut probe = Harness::headless(|| {
+        SplitButton::<SplitButtonEmission<String>, String>::controlled(
+            Controlled::new(&model),
+            "split_ink_probe",
+            Some,
+        )
+        .into()
+    });
+    let (_, raw_bounds) = probe.recorded()[0];
+    let origin = Point::new(20.0, 20.0);
+    let bounds = Rectangle::new(origin, raw_bounds.size());
+    let primary = primary_zone(bounds);
+    let menu = menu_zone(bounds);
+    let chev = chevron_bounds(menu);
+    let style = resolve_style(ButtonVariant::Primary, REST, REST, &p);
+
+    let el: iced::Element<'_, SplitButtonEmission<String>> = iced::widget::column![
+        iced::widget::Space::new().height(Length::Fixed(origin.y)),
+        iced::widget::row![
+            iced::widget::Space::new().width(Length::Fixed(origin.x)),
+            SplitButton::<SplitButtonEmission<String>, String>::controlled(
+                Controlled::new(&model),
+                "split_ink_capture",
+                Some,
+            ),
+        ],
+    ]
+    .into();
+
+    let mut cap = crate::test_helpers::Capture::new();
+    let frame = cap.frame_at(Size::new(240.0, 80.0), SCALE, PROBE_BG, el);
+
+    let primary_interior = primary.shrink(2.0);
+    let menu_interior = menu.shrink(2.0);
+
+    let label_ink = split_region_ink(&frame, primary_interior, style.primary.background, SCALE)
+        .expect("split button primary zone must paint label ink");
+    let chev_ink = split_region_ink(&frame, menu_interior, style.menu.background, SCALE)
+        .expect("split button menu zone must paint chevron ink");
+
+    assert!(
+        (chev_ink.center_x() - chev.center_x()).abs() <= 0.75,
+        "split button chevron x center {:.2} drifted from chevron_bounds center {:.2}",
+        chev_ink.center_x(),
+        chev.center_x()
+    );
+    assert!(
+        (chev_ink.center_y() - chev.center_y()).abs() <= 0.75,
+        "split button chevron y center {:.2} drifted from chevron_bounds center {:.2}",
+        chev_ink.center_y(),
+        chev.center_y()
+    );
+    assert!(
+        (chev_ink.center_y() - label_ink.center_y()).abs() <= 1.0,
+        "split button chevron y center {:.2} drifted from primary label y center {:.2}",
+        chev_ink.center_y(),
+        label_ink.center_y()
+    );
+}

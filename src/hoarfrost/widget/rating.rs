@@ -27,6 +27,7 @@ use crate::token::color::Palette;
 use crate::token::shape;
 use crate::token::size;
 use crate::token::space;
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::focus::{self, FocusPlacement};
 use crate::widget::focusable::FocusableState;
 
@@ -697,22 +698,7 @@ where
 
             if effective_val >= threshold_full {
                 // Fully filled star
-                renderer.fill_text(
-                    text_core::Text {
-                        content: STAR_FILLED.to_owned(),
-                        bounds: slot.size(),
-                        size: Pixels(size::ICON_LG),
-                        line_height: text_core::LineHeight::Absolute(Pixels(slot.height)),
-                        font: renderer.default_font(),
-                        align_x: text_core::Alignment::Center,
-                        align_y: alignment::Vertical::Center,
-                        shaping: text_core::Shaping::default(),
-                        wrapping: text_core::Wrapping::None,
-                    },
-                    slot.position(),
-                    filled_color,
-                    *viewport,
-                );
+                draw_star_glyph(renderer, STAR_FILLED, slot, filled_color, viewport);
             } else if effective_val >= threshold_half {
                 // Half-filled star
                 let left_half = Rectangle {
@@ -729,65 +715,59 @@ where
                 };
 
                 // Draw filled star clipped to left half
-                renderer.start_layer(left_half);
-                renderer.fill_text(
-                    text_core::Text {
-                        content: STAR_FILLED.to_owned(),
-                        bounds: slot.size(),
-                        size: Pixels(size::ICON_LG),
-                        line_height: text_core::LineHeight::Absolute(Pixels(slot.height)),
-                        font: renderer.default_font(),
-                        align_x: text_core::Alignment::Center,
-                        align_y: alignment::Vertical::Center,
-                        shaping: text_core::Shaping::default(),
-                        wrapping: text_core::Wrapping::None,
-                    },
-                    slot.position(),
-                    filled_color,
-                    *viewport,
-                );
-                renderer.end_layer();
+                renderer.with_layer(left_half, |renderer| {
+                    draw_star_glyph(renderer, STAR_FILLED, slot, filled_color, viewport);
+                });
 
                 // Draw empty star clipped to right half
-                renderer.start_layer(right_half);
-                renderer.fill_text(
-                    text_core::Text {
-                        content: STAR_EMPTY.to_owned(),
-                        bounds: slot.size(),
-                        size: Pixels(size::ICON_LG),
-                        line_height: text_core::LineHeight::Absolute(Pixels(slot.height)),
-                        font: renderer.default_font(),
-                        align_x: text_core::Alignment::Center,
-                        align_y: alignment::Vertical::Center,
-                        shaping: text_core::Shaping::default(),
-                        wrapping: text_core::Wrapping::None,
-                    },
-                    slot.position(),
-                    empty_color,
-                    *viewport,
-                );
-                renderer.end_layer();
+                renderer.with_layer(right_half, |renderer| {
+                    draw_star_glyph(renderer, STAR_EMPTY, slot, empty_color, viewport);
+                });
             } else {
                 // Fully empty star
-                renderer.fill_text(
-                    text_core::Text {
-                        content: STAR_EMPTY.to_owned(),
-                        bounds: slot.size(),
-                        size: Pixels(size::ICON_LG),
-                        line_height: text_core::LineHeight::Absolute(Pixels(slot.height)),
-                        font: renderer.default_font(),
-                        align_x: text_core::Alignment::Center,
-                        align_y: alignment::Vertical::Center,
-                        shaping: text_core::Shaping::default(),
-                        wrapping: text_core::Wrapping::None,
-                    },
-                    slot.position(),
-                    empty_color,
-                    *viewport,
-                );
+                draw_star_glyph(renderer, STAR_EMPTY, slot, empty_color, viewport);
             }
         }
     }
+}
+
+/// Paint one rating star glyph centred inside `slot` via [`vector_icon::draw_icon`] (`UIF-PRIN-006`).
+fn draw_star_glyph<Renderer>(
+    renderer: &mut Renderer,
+    glyph: &str,
+    slot: Rectangle,
+    color: Color,
+    viewport: &Rectangle,
+) where
+    Renderer: renderer::Renderer + text_core::Renderer<Font = iced::Font>,
+{
+    let star_box = Rectangle::new(
+        Point::new(
+            slot.center_x() - size::ICON_LG / 2.0,
+            slot.center_y() - size::ICON_LG / 2.0,
+        ),
+        Size::new(size::ICON_LG, size::ICON_LG),
+    );
+    if let Some(icon) = VectorIcon::from_glyph(glyph) {
+        vector_icon::draw_icon(renderer, icon, star_box, color);
+        return;
+    }
+    renderer.fill_text(
+        text_core::Text {
+            content: glyph.to_owned(),
+            bounds: slot.size(),
+            size: Pixels(size::ICON_LG),
+            line_height: text_core::LineHeight::Absolute(Pixels(slot.height)),
+            font: renderer.default_font(),
+            align_x: text_core::Alignment::Center,
+            align_y: alignment::Vertical::Center,
+            shaping: text_core::Shaping::Advanced,
+            wrapping: text_core::Wrapping::None,
+        },
+        slot.center(),
+        color,
+        *viewport,
+    );
 }
 
 impl<'a, Message, Theme, Renderer> From<RatingControl<'a, Message>>

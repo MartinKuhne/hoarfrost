@@ -185,7 +185,9 @@ use crate::token_lint::{
 /// scanned file without adding a governed one.
 /// 186 as of the shared `Icon` value in `composite/icon.rs`, which is scanned
 /// and joins Rule B's composite scope.
-const PIN_FILES_SCANNED: usize = 186;
+/// 187 as of `vector_icon`: pure-quad vector icon primitives at the crate root,
+/// scanned outside Rule B's visual directories with zero colour literals.
+const PIN_FILES_SCANNED: usize = 187;
 /// Files Rule A treats as the colour-definition layer.
 const PIN_RULE_A_FILES: usize = 1;
 /// Files Rule B treats as widget/surface code.

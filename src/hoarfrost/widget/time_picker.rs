@@ -14,7 +14,7 @@
 
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer;
-use iced::advanced::text as text_core;
+use iced::advanced::text::{self as text_core, Paragraph as _};
 use iced::advanced::widget::operation::{self, Focusable, Operation};
 use iced::advanced::widget::{Tree, Widget, tree};
 use iced::advanced::{Clipboard, Shell};
@@ -30,6 +30,7 @@ use crate::binding::snapshot::GestureSlot;
 use crate::binding::{Cancel, Commit, Live};
 use crate::token::color::Palette;
 use crate::token::{shape, size, space, typography};
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::focus::{self, FocusPlacement};
 use crate::widget::focusable::FocusableState;
 
@@ -1369,22 +1370,14 @@ where
             self.palette.text_muted
         };
 
-        renderer.fill_text(
-            text_core::Text {
-                content: CLOCK_ICON.to_owned(),
-                bounds: trailing_bounds.size(),
-                size: Pixels(size::ICON_SM),
-                line_height: text_core::LineHeight::Absolute(Pixels(trailing_bounds.height)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            trailing_bounds.center(),
-            icon_color,
-            *viewport,
-        );
+        if let Some(icon) = VectorIcon::from_glyph(CLOCK_ICON) {
+            vector_icon::draw_icon(
+                renderer,
+                icon,
+                centered_icon_rect(trailing_bounds, size::ICON_MD),
+                icon_color,
+            );
+        }
 
         // 2. Draw Drum Flyout Card when Open (§3.11, Z-Band 2, Escape Rank 3)
         if !self.model.open {
@@ -1668,23 +1661,103 @@ where
             },
             Background::Color(apply_bg),
         );
-        renderer.fill_text(
-            text_core::Text {
-                content: LABEL_APPLY.to_owned(),
-                bounds: apply_bounds.size(),
-                size: Pixels(typography::CAPTION.size),
-                line_height: text_core::LineHeight::Absolute(Pixels(FOOTER_BUTTON_HEIGHT)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            apply_bounds.center(),
+        let apply_label = LABEL_APPLY.trim_start_matches('\u{2713}').trim_start();
+        draw_icon_and_label_centered(
+            renderer,
+            apply_bounds,
+            Some(VectorIcon::Check),
+            typography::CAPTION.size,
+            apply_label,
+            typography::CAPTION.size,
             self.palette.text_strong,
-            *viewport,
+            viewport,
         );
     }
+}
+
+/// Compute a centered `side × side` square inside `slot`.
+fn centered_icon_rect(slot: Rectangle, side: f32) -> Rectangle {
+    Rectangle {
+        x: slot.x + (slot.width - side) / 2.0,
+        y: slot.y + (slot.height - side) / 2.0,
+        width: side,
+        height: side,
+    }
+}
+
+/// Measure single-line text width through paragraph layout.
+fn measure_text_width<Renderer: text_core::Renderer<Font = iced::Font>>(
+    _renderer: &Renderer,
+    content: &str,
+    size: f32,
+    font: iced::Font,
+) -> f32 {
+    let paragraph = <Renderer::Paragraph as text_core::Paragraph>::with_text(text_core::Text {
+        content,
+        bounds: Size::INFINITE,
+        size: Pixels(size),
+        line_height: text_core::LineHeight::default(),
+        font,
+        align_x: text_core::Alignment::Left,
+        align_y: alignment::Vertical::Top,
+        shaping: text_core::Shaping::default(),
+        wrapping: text_core::Wrapping::None,
+    });
+    let measured = paragraph.min_bounds().width;
+    if measured > 0.0 {
+        measured
+    } else {
+        content.len() as f32 * (size * 0.6)
+    }
+}
+
+/// Draw a leading vector icon paired with a label, horizontally and vertically centered in `bounds`.
+#[allow(clippy::too_many_arguments)]
+fn draw_icon_and_label_centered<Renderer>(
+    renderer: &mut Renderer,
+    bounds: Rectangle,
+    icon: Option<VectorIcon>,
+    icon_side: f32,
+    label: &str,
+    text_size: f32,
+    color: Color,
+    viewport: &Rectangle,
+) where
+    Renderer: renderer::Renderer + text_core::Renderer<Font = iced::Font>,
+{
+    let font = renderer.default_font();
+    let label_w = measure_text_width(renderer, label, text_size, font);
+    let text_x = if let Some(vector_icon) = icon {
+        let total_w = icon_side + space::XS + label_w;
+        let start_x = bounds.center_x() - total_w / 2.0;
+        let icon_rect = Rectangle {
+            x: start_x,
+            y: bounds.center_y() - icon_side / 2.0,
+            width: icon_side,
+            height: icon_side,
+        };
+        vector_icon::draw_icon(renderer, vector_icon, icon_rect, color);
+        start_x + icon_side + space::XS
+    } else {
+        bounds.center_x() - label_w / 2.0
+    };
+
+    renderer.fill_text(
+        text_core::Text {
+            content: label.to_owned(),
+            bounds: Size::new((label_w + space::XS).max(0.0), bounds.height),
+            size: Pixels(text_size),
+            line_height: text_core::LineHeight::Absolute(Pixels(bounds.height)),
+            font,
+            align_x: text_core::Alignment::Left,
+            align_y: alignment::Vertical::Center,
+            shaping: text_core::Shaping::default(),
+            wrapping: text_core::Wrapping::None,
+        },
+        Point::new(text_x, bounds.center_y()),
+        color,
+        *viewport,
+    );
 }
 
 /// Construct a [`TimePicker`] widget from a model (§3.11, `UIF-ATOM-011`).

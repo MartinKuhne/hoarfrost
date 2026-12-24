@@ -3087,3 +3087,113 @@ fn test_headless_render_date_picker_range_preview_and_validation_states() {
     });
     bounded.render();
 }
+
+#[test]
+fn test_date_picker_vector_icon_alignment_regression() {
+    use crate::test_helpers::{Capture, SURFACE_TOLERANCE};
+
+    let today = CivilDate::new(2026, 10, 26).unwrap();
+    let palette = Palette::dark();
+    let mut capture = Capture::new();
+    let viewport = Size::new(300.0, 360.0);
+
+    let root: Element<'_, ()> = date_picker::<()>(DatePickerModel::new(today).with_open(true))
+        .with_today(today)
+        .into();
+    let frame = capture.frame(viewport, root);
+
+    let scan_ink = |rect: Rectangle, bg: Color| -> Option<(Rectangle, usize)> {
+        let mask = frame.mask_against(bg, SURFACE_TOLERANCE);
+        let scale = frame.scale();
+        let phys = frame.physical_size();
+        let x0 = (rect.x * scale).ceil().max(0.0) as u32;
+        let y0 = (rect.y * scale).ceil().max(0.0) as u32;
+        let x1 = ((rect.x + rect.width) * scale).floor().max(0.0) as u32;
+        let y1 = ((rect.y + rect.height) * scale).floor().max(0.0) as u32;
+        let (mut min_x, mut min_y, mut max_x, mut max_y, mut count) =
+            (u32::MAX, u32::MAX, 0u32, 0u32, 0usize);
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                    count += 1;
+                }
+            }
+        }
+        if count == 0 {
+            return None;
+        }
+        Some((
+            Rectangle::new(
+                Point::new(min_x as f32 / scale, min_y as f32 / scale),
+                Size::new(
+                    (max_x - min_x + 1) as f32 / scale,
+                    (max_y - min_y + 1) as f32 / scale,
+                ),
+            ),
+            count,
+        ))
+    };
+
+    // Trigger trailing calendar icon (24x24 slot).
+    let trailing_bounds = Rectangle::new(
+        Point::new(
+            CALENDAR_FLYOUT_WIDTH - TRAILING_BUTTON_SIZE - space::SM,
+            (TRIGGER_HEIGHT - TRAILING_BUTTON_SIZE) / 2.0,
+        ),
+        Size::new(TRAILING_BUTTON_SIZE, TRAILING_BUTTON_SIZE),
+    );
+    let (cal_ink, cal_px) = scan_ink(trailing_bounds, palette.surface_active)
+        .expect("date picker trailing calendar vector icon must paint visible ink");
+    assert!(
+        cal_px >= 24,
+        "calendar vector icon must paint rich geometry (got {cal_px}px)"
+    );
+    assert!(
+        (cal_ink.center_x() - trailing_bounds.center_x()).abs() <= 0.75,
+        "calendar icon center_x {:.2} drifted from slot {:.2}",
+        cal_ink.center_x(),
+        trailing_bounds.center_x()
+    );
+    assert!(
+        (cal_ink.center_y() - trailing_bounds.center_y()).abs() <= 0.75,
+        "calendar icon center_y {:.2} drifted from slot {:.2}",
+        cal_ink.center_y(),
+        trailing_bounds.center_y()
+    );
+
+    // Flyout prev/next chevron icons.
+    let nav_y = TRIGGER_HEIGHT + space::XS + FLYOUT_PADDING;
+    let nav_prev = Rectangle::new(
+        Point::new(FLYOUT_PADDING, nav_y),
+        Size::new(NAV_BUTTON_SIZE, NAV_BUTTON_SIZE),
+    );
+    let nav_next = Rectangle::new(
+        Point::new(
+            CALENDAR_FLYOUT_WIDTH - FLYOUT_PADDING - NAV_BUTTON_SIZE,
+            nav_y,
+        ),
+        Size::new(NAV_BUTTON_SIZE, NAV_BUTTON_SIZE),
+    );
+
+    for (name, slot) in [("nav_prev", nav_prev), ("nav_next", nav_next)] {
+        let (ink, px) = scan_ink(slot, palette.surface_overlay)
+            .unwrap_or_else(|| panic!("{name} vector chevron must paint visible ink"));
+        assert!(px >= 16, "{name} vector chevron too faint ({px}px)");
+        assert!(
+            (ink.center_x() - slot.center_x()).abs() <= 0.75,
+            "{name} chevron center_x {:.2} drifted from slot {:.2}",
+            ink.center_x(),
+            slot.center_x()
+        );
+        assert!(
+            (ink.center_y() - slot.center_y()).abs() <= 0.75,
+            "{name} chevron center_y {:.2} drifted from slot {:.2}",
+            ink.center_y(),
+            slot.center_y()
+        );
+    }
+}

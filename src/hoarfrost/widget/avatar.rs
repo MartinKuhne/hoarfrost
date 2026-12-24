@@ -13,12 +13,13 @@ use iced::advanced::renderer;
 use iced::advanced::text as text_core;
 use iced::advanced::widget::{Tree, Widget};
 use iced::alignment;
-use iced::{Background, Border, Color, Element, Length, Pixels, Rectangle, Shadow, Size};
+use iced::{Background, Border, Color, Element, Length, Pixels, Point, Rectangle, Shadow, Size};
 
 use crate::token::color::Palette;
 use crate::token::shape;
 use crate::token::size;
 use crate::token::typography;
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::badge_model::BadgeTone;
 
 /// Generic fallback person glyph optical character (`UIF-ATOM-013`, §3.13).
@@ -360,22 +361,34 @@ where
                     Background::Color(self.palette.surface_active),
                 );
 
-                renderer.fill_text(
-                    text_core::Text {
-                        content: PERSON_GLYPH.to_owned(),
-                        bounds: bounds.size(),
-                        size: Pixels(size::ICON_MD),
-                        line_height: text_core::LineHeight::Absolute(Pixels(bounds.height)),
-                        font: renderer.default_font(),
-                        align_x: text_core::Alignment::Center,
-                        align_y: alignment::Vertical::Center,
-                        shaping: text_core::Shaping::default(),
-                        wrapping: text_core::Wrapping::None,
-                    },
-                    bounds.center(),
-                    self.palette.text_primary,
-                    *viewport,
+                let icon_side = size::ICON_MD;
+                let icon_box = Rectangle::new(
+                    Point::new(
+                        bounds.center_x() - icon_side / 2.0,
+                        bounds.center_y() - icon_side / 2.0,
+                    ),
+                    Size::new(icon_side, icon_side),
                 );
+                if let Some(icon) = VectorIcon::from_glyph(PERSON_GLYPH) {
+                    vector_icon::draw_icon(renderer, icon, icon_box, self.palette.text_primary);
+                } else {
+                    renderer.fill_text(
+                        text_core::Text {
+                            content: PERSON_GLYPH.to_owned(),
+                            bounds: bounds.size(),
+                            size: Pixels(icon_side),
+                            line_height: text_core::LineHeight::Absolute(Pixels(bounds.height)),
+                            font: renderer.default_font(),
+                            align_x: text_core::Alignment::Center,
+                            align_y: alignment::Vertical::Center,
+                            shaping: text_core::Shaping::Advanced,
+                            wrapping: text_core::Wrapping::None,
+                        },
+                        bounds.center(),
+                        self.palette.text_primary,
+                        *viewport,
+                    );
+                }
             }
         }
 

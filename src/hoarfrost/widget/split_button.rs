@@ -79,6 +79,7 @@ use crate::token::color::Palette;
 use crate::token::shape;
 use crate::token::size;
 use crate::token::space;
+use crate::vector_icon::{self, VectorIcon};
 use crate::widget::button::{self, ButtonStyle, ButtonVariant};
 use crate::widget::button_model::ButtonDensity;
 use crate::widget::focusable::FocusableState;
@@ -775,7 +776,7 @@ where
                 font: renderer.default_font(),
                 align_x: text_core::Alignment::Center,
                 align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
+                shaping: text_core::Shaping::Advanced,
                 wrapping: text_core::Wrapping::None,
             },
             label_rect.center(),
@@ -784,22 +785,34 @@ where
         );
 
         let chev_rect = chevron_bounds(menu_zone(bounds));
-        renderer.fill_text(
-            text_core::Text {
-                content: CHEVRON_GLYPH.to_owned(),
-                bounds: chev_rect.size(),
-                size: renderer.default_size(),
-                line_height: LineHeight::Absolute(Pixels(chev_rect.height)),
-                font: renderer.default_font(),
-                align_x: text_core::Alignment::Center,
-                align_y: alignment::Vertical::Center,
-                shaping: text_core::Shaping::default(),
-                wrapping: text_core::Wrapping::None,
-            },
-            chev_rect.center(),
-            chevron_color(&style),
-            *viewport,
-        );
+        let chev_color = chevron_color(&style);
+        if let Some(icon) = VectorIcon::from_glyph(CHEVRON_GLYPH) {
+            let icon_box = Rectangle::new(
+                Point::new(
+                    chev_rect.center_x() - size::ICON_SM / 2.0,
+                    chev_rect.center_y() - size::ICON_SM / 2.0,
+                ),
+                Size::new(size::ICON_SM, size::ICON_SM),
+            );
+            vector_icon::draw_icon(renderer, icon, icon_box, chev_color);
+        } else {
+            renderer.fill_text(
+                text_core::Text {
+                    content: CHEVRON_GLYPH.to_owned(),
+                    bounds: chev_rect.size(),
+                    size: renderer.default_size(),
+                    line_height: LineHeight::Absolute(Pixels(chev_rect.height)),
+                    font: renderer.default_font(),
+                    align_x: text_core::Alignment::Center,
+                    align_y: alignment::Vertical::Center,
+                    shaping: text_core::Shaping::Advanced,
+                    wrapping: text_core::Wrapping::None,
+                },
+                chev_rect.center(),
+                chev_color,
+                *viewport,
+            );
+        }
     }
 }
 

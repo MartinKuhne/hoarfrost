@@ -2102,3 +2102,152 @@ fn test_a_palette_with_an_explicit_palette_override_still_draws() {
         "the token override does not change which mode chrome is painted"
     );
 }
+
+#[test]
+fn test_search_leading_vector_icon_centers_vertically_in_header() {
+    use crate::test_helpers::{Capture, SURFACE_TOLERANCE};
+
+    let viewport = Size::new(640.0, 500.0);
+    let bounds = Rectangle::with_size(viewport);
+    let card = card_bounds(bounds);
+    let palette = Palette::dark();
+
+    let model = CommandPaletteModel::new(sample_items()).with_query("open");
+    let root: Element<'_, TestMsg> = command_palette(model).into();
+    let mut capture = Capture::new();
+    let frame = capture.frame(viewport, root);
+
+    let icon_rect = Rectangle::new(
+        Point::new(
+            card.x + space::MD,
+            card.y + (SEARCH_HEIGHT - ICON_SIZE) / 2.0,
+        ),
+        Size::new(ICON_SIZE, ICON_SIZE),
+    );
+
+    let mask = frame.mask_against(palette.surface_overlay, SURFACE_TOLERANCE);
+    let scale = frame.scale();
+    let phys = frame.physical_size();
+    let x0 = (icon_rect.x * scale).ceil() as u32;
+    let y0 = (icon_rect.y * scale).ceil() as u32;
+    let x1 = ((icon_rect.x + icon_rect.width) * scale).floor() as u32;
+    let y1 = ((icon_rect.y + icon_rect.height) * scale).floor() as u32;
+
+    let mut min_x = u32::MAX;
+    let mut min_y = u32::MAX;
+    let mut max_x = 0u32;
+    let mut max_y = 0u32;
+    for py in y0..y1.min(phys.height) {
+        for px in x0..x1.min(phys.width) {
+            if mask[(py * phys.width + px) as usize] {
+                min_x = min_x.min(px);
+                min_y = min_y.min(py);
+                max_x = max_x.max(px);
+                max_y = max_y.max(py);
+            }
+        }
+    }
+    assert!(
+        min_x <= max_x && min_y <= max_y,
+        "search header leading icon slot must contain painted ink"
+    );
+    let ink_cx = (min_x as f32 + max_x as f32 + 1.0) / (2.0 * scale);
+    let ink_cy = (min_y as f32 + max_y as f32 + 1.0) / (2.0 * scale);
+    let search_mid_y = card.y + SEARCH_HEIGHT / 2.0;
+
+    assert!(
+        (ink_cx - icon_rect.center_x()).abs() <= 0.75,
+        "search icon center_x {ink_cx:.2} drifted from slot center_x {:.2}",
+        icon_rect.center_x()
+    );
+    assert!(
+        (ink_cy - search_mid_y).abs() <= 0.75,
+        "search icon center_y {ink_cy:.2} drifted from search header midline {search_mid_y:.2}"
+    );
+}
+
+#[test]
+fn test_footer_legend_paints_centered_vector_return_key_without_overlap() {
+    use crate::test_helpers::{Capture, SURFACE_TOLERANCE};
+
+    let viewport = Size::new(640.0, 500.0);
+    let bounds = Rectangle::with_size(viewport);
+    let card = card_bounds(bounds);
+    let palette = Palette::dark();
+
+    let model = CommandPaletteModel::new(sample_items());
+    let root: Element<'_, TestMsg> = command_palette(model).into();
+    let mut capture = Capture::new();
+    let frame = capture.frame(viewport, root);
+
+    let footer_y = card.y + card.height - FOOTER_HEIGHT;
+    let footer_rect = Rectangle::new(
+        Point::new(card.x + space::MD, footer_y + 2.0),
+        Size::new(card.width - space::MD * 2.0, FOOTER_HEIGHT - 4.0),
+    );
+
+    let mask = frame.mask_against(palette.surface_overlay, SURFACE_TOLERANCE);
+    let scale = frame.scale();
+    let phys = frame.physical_size();
+    let x0 = (footer_rect.x * scale).ceil() as u32;
+    let y0 = (footer_rect.y * scale).ceil() as u32;
+    let x1 = ((footer_rect.x + footer_rect.width) * scale).floor() as u32;
+    let y1 = ((footer_rect.y + footer_rect.height) * scale).floor() as u32;
+
+    // Project painted columns across footer_rect and group into space-separated word clusters
+    // (`"↑↓"`, `"Navigate"`, `"·"`, `"↵"`, `"Run"`, `"·"`, `"Esc"`, `"Close"`).
+    // Note: `↑` and `↓` have ~3.0px of side-bearing separation whereas word spaces are >= 4.0px.
+    let min_space_gap_px = (3.25 * scale).round() as u32;
+    let mut clusters: Vec<(u32, u32)> = Vec::new();
+    let mut current: Option<(u32, u32)> = None;
+
+    for px in x0..x1.min(phys.width) {
+        let col_has_ink = (y0..y1.min(phys.height)).any(|py| mask[(py * phys.width + px) as usize]);
+        if col_has_ink {
+            match &mut current {
+                Some((_, end_x)) if px <= *end_x + min_space_gap_px => *end_x = px,
+                Some(done) => {
+                    clusters.push(*done);
+                    current = Some((px, px));
+                }
+                None => current = Some((px, px)),
+            }
+        }
+    }
+    if let Some(done) = current {
+        clusters.push(done);
+    }
+
+    assert_eq!(
+        clusters.len(),
+        8,
+        "footer legend must separate into 8 non-overlapping tokens (`↑↓`, `Navigate`, `·`, `↵`, `Run`, `·`, `Esc`, `Close`), got {} clusters: {clusters:?}",
+        clusters.len()
+    );
+
+    // Token index 3 is `↵` (`VectorIcon::ReturnKey`).
+    let (ret_x0, ret_x1) = clusters[3];
+    let mut ret_y0 = u32::MAX;
+    let mut ret_y1 = 0u32;
+    for py in y0..y1.min(phys.height) {
+        for px in ret_x0..=ret_x1 {
+            if mask[(py * phys.width + px) as usize] {
+                ret_y0 = ret_y0.min(py);
+                ret_y1 = ret_y1.max(py);
+            }
+        }
+    }
+    assert!(ret_y0 <= ret_y1, "return key token must paint visible ink");
+    let ret_center_y = (ret_y0 as f32 + ret_y1 as f32 + 1.0) / (2.0 * scale);
+    let ret_height = (ret_y1 - ret_y0 + 1) as f32 / scale;
+    let footer_mid_y = footer_y + FOOTER_HEIGHT / 2.0;
+
+    assert!(
+        (ret_center_y - footer_mid_y).abs() <= 0.75,
+        "footer return-key icon center_y {ret_center_y:.2} drifted from footer midline {footer_mid_y:.2}"
+    );
+    assert!(
+        ret_height >= 6.0,
+        "footer return-key vector icon must fill its 12px caption slot cleanly, got height {ret_height:.2}px"
+    );
+}

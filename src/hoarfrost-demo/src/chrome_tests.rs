@@ -79,3 +79,40 @@ fn chrome_ids_are_stable() {
     assert_eq!(STATUS_BAR_ID, "demo.chrome.status_bar");
     assert_ne!(CLOSE_FOCUS_ID, STATUS_BAR_ID);
 }
+
+#[test]
+fn status_bar_vertically_centers_text_items() {
+    let viewport = Size::new(1400.0, STATUS_BAR_HEIGHT);
+    let probe = crate::layout_probe::Probe::capture(viewport, status_bar("ready", 42));
+
+    let bar = probe
+        .entries()
+        .iter()
+        .find(|e| e.id == STATUS_BAR_ID && e.kind == "container")
+        .expect("status bar container must be recorded");
+    assert!((bar.bounds.height - STATUS_BAR_HEIGHT).abs() < 0.01);
+
+    let texts: Vec<_> = probe
+        .all_entries()
+        .iter()
+        .filter(|e| e.kind == "text")
+        .collect();
+    assert_eq!(
+        texts.len(),
+        2,
+        "status bar must lay out event and widget-count texts"
+    );
+
+    let bar_mid_y = bar.bounds.center_y();
+    for entry in texts {
+        let drift = (entry.bounds.center_y() - bar_mid_y).abs();
+        assert!(
+            drift <= 0.5,
+            "status bar text {:?} center_y {:.2} drifted {:.2}px from status bar midline {:.2}",
+            entry.bounds,
+            entry.bounds.center_y(),
+            drift,
+            bar_mid_y
+        );
+    }
+}

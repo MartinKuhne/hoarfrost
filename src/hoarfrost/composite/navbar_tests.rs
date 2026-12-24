@@ -181,3 +181,57 @@ fn test_navbar_trigger_validate_ellipsis_rejects_icon_only_tooltip_violations() 
     assert_eq!(err2.target, "Save...");
     assert!(err2.message.contains("runs immediately"));
 }
+
+#[test]
+fn test_navbar_vertically_centers_brand_and_triggers_in_both_rungs() {
+    use crate::test_helpers::{Harness, KIND_TEXT};
+
+    #[allow(dead_code)]
+    #[derive(Clone, Debug)]
+    enum Msg {
+        Toggle(String),
+    }
+
+    let cases = [
+        ("standard", false, NAVBAR_HEIGHT_STANDARD),
+        ("compact", true, NAVBAR_HEIGHT_COMPACT),
+    ];
+
+    for (label, is_compact, expected_height) in cases {
+        let model = NavBarModel::new()
+            .with_brand("hoarfrost")
+            .with_trigger(NavBarMenuTrigger::new("file", "File").with_tooltip("File menu"))
+            .with_trigger(NavBarMenuTrigger::new("help", "Help"));
+
+        let mut harness = Harness::headless(|| {
+            let bar = NavBar::new(&model).on_toggle_menu(Msg::Toggle);
+            let bar = if is_compact { bar.compact() } else { bar };
+            bar.into()
+        });
+        harness.render();
+
+        let texts: Vec<_> = harness
+            .candidates()
+            .into_iter()
+            .filter(|c| c.kind == KIND_TEXT)
+            .collect();
+        assert_eq!(
+            texts.len(),
+            3,
+            "[{label}] expected brand + 2 trigger labels"
+        );
+
+        let midline = expected_height / 2.0;
+        for candidate in &texts {
+            let drift = (candidate.bounds.center_y() - midline).abs();
+            assert!(
+                drift <= 0.75,
+                "[{label}] navbar text bounds {:?} center_y {:.2} drifted {:.2}px from midline {:.2}",
+                candidate.bounds,
+                candidate.bounds.center_y(),
+                drift,
+                midline
+            );
+        }
+    }
+}

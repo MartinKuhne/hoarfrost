@@ -721,3 +721,51 @@ fn test_an_empty_diff_paints_nothing_and_a_mode_switch_repaints() {
         "switching to side-by-side splits the pane into two columns and moves every line",
     );
 }
+
+#[test]
+fn test_diff_viewer_header_button_alignment_regression() {
+    use crate::test_helpers::SURFACE_TOLERANCE;
+
+    let palette = Palette::dark();
+    let mut harness =
+        Harness::headless(|| wired(DiffViewerModel::new(vec![sample_hunk("hunk-1")])).into());
+    let actions = action_boxes(&harness.candidates());
+    assert_eq!(
+        actions.len(),
+        3,
+        "hunk header must publish three action buttons"
+    );
+
+    let mut capture = Capture::new();
+    let frame = capture.frame(
+        OFFERED,
+        wired(DiffViewerModel::new(vec![sample_hunk("hunk-1")])).into(),
+    );
+    let mask = frame.mask_against(palette.surface_raised, SURFACE_TOLERANCE);
+    let scale = frame.scale();
+    let phys = frame.physical_size();
+
+    for (name, btn) in ["mode", "accept", "reject"].into_iter().zip(actions) {
+        let x0 = ((btn.x + 2.0) * scale).ceil().max(0.0) as u32;
+        let y0 = ((btn.y + 2.0) * scale).ceil().max(0.0) as u32;
+        let x1 = ((btn.x + btn.width - 2.0) * scale).floor().max(0.0) as u32;
+        let y1 = ((btn.y + btn.height - 2.0) * scale).floor().max(0.0) as u32;
+        let (mut min_y, mut max_y, mut count) = (u32::MAX, 0u32, 0usize);
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_y = min_y.min(py);
+                    max_y = max_y.max(py);
+                    count += 1;
+                }
+            }
+        }
+        assert!(count > 0, "{name} button must paint visible text ink");
+        let cy = (min_y as f32 + max_y as f32 + 1.0) / (2.0 * scale);
+        assert!(
+            (cy - btn.center_y()).abs() <= 1.25,
+            "{name} button text center_y {cy:.2} drifted from button center_y {:.2}",
+            btn.center_y()
+        );
+    }
+}

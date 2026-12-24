@@ -2523,3 +2523,114 @@ fn test_the_drum_card_is_rounded_as_a_card_not_as_a_control() {
         );
     }
 }
+
+#[test]
+fn test_time_picker_vector_icon_alignment_regression() {
+    use crate::test_helpers::{Capture, SURFACE_TOLERANCE};
+
+    let value = CivilTime::new(14, 30, 0).unwrap();
+    let palette = Palette::dark();
+    let mut capture = Capture::new();
+    let viewport = Size::new(280.0, 340.0);
+
+    let root: Element<'_, TestMsg> = time_picker::<TestMsg>(
+        TimePickerModel::new(Some(value))
+            .with_24_hour(true)
+            .with_open(true),
+    )
+    .into();
+    let frame = capture.frame(viewport, root);
+
+    let scan_ink = |rect: Rectangle, bg: Color| -> Option<(Rectangle, usize)> {
+        let mask = frame.mask_against(bg, SURFACE_TOLERANCE);
+        let scale = frame.scale();
+        let phys = frame.physical_size();
+        let x0 = (rect.x * scale).ceil().max(0.0) as u32;
+        let y0 = (rect.y * scale).ceil().max(0.0) as u32;
+        let x1 = ((rect.x + rect.width) * scale).floor().max(0.0) as u32;
+        let y1 = ((rect.y + rect.height) * scale).floor().max(0.0) as u32;
+        let (mut min_x, mut min_y, mut max_x, mut max_y, mut count) =
+            (u32::MAX, u32::MAX, 0u32, 0u32, 0usize);
+        for py in y0..y1.min(phys.height) {
+            for px in x0..x1.min(phys.width) {
+                if mask[(py * phys.width + px) as usize] {
+                    min_x = min_x.min(px);
+                    min_y = min_y.min(py);
+                    max_x = max_x.max(px);
+                    max_y = max_y.max(py);
+                    count += 1;
+                }
+            }
+        }
+        if count == 0 {
+            return None;
+        }
+        Some((
+            Rectangle::new(
+                Point::new(min_x as f32 / scale, min_y as f32 / scale),
+                Size::new(
+                    (max_x - min_x + 1) as f32 / scale,
+                    (max_y - min_y + 1) as f32 / scale,
+                ),
+            ),
+            count,
+        ))
+    };
+
+    // 1. Trailing clock vector icon in trigger.
+    let trailing_bounds = Rectangle::new(
+        Point::new(
+            TIME_FLYOUT_WIDTH - TRAILING_BUTTON_SIZE - space::SM,
+            (TRIGGER_HEIGHT - TRAILING_BUTTON_SIZE) / 2.0,
+        ),
+        Size::new(TRAILING_BUTTON_SIZE, TRAILING_BUTTON_SIZE),
+    );
+    let (clock_ink, clock_px) = scan_ink(trailing_bounds, palette.surface_active)
+        .expect("time picker trailing clock vector icon must paint visible ink");
+    assert!(
+        clock_px >= 24,
+        "clock vector icon must paint rich geometry (got {clock_px}px)"
+    );
+    assert!(
+        (clock_ink.center_x() - trailing_bounds.center_x()).abs() <= 0.75,
+        "clock icon center_x {:.2} drifted from slot {:.2}",
+        clock_ink.center_x(),
+        trailing_bounds.center_x()
+    );
+    assert!(
+        (clock_ink.center_y() - trailing_bounds.center_y()).abs() <= 0.75,
+        "clock icon center_y {:.2} drifted from slot {:.2}",
+        clock_ink.center_y(),
+        trailing_bounds.center_y()
+    );
+
+    // 2. Flyout Apply button checkmark vector icon + label centering.
+    let flyout_y = TRIGGER_HEIGHT + space::XS;
+    let footer_y = flyout_y + TIME_FLYOUT_MAX_HEIGHT - FOOTER_HEIGHT;
+    let btn_w = (TIME_FLYOUT_WIDTH - 3.0 * space::SM) / 2.0;
+    let apply_bounds = Rectangle::new(
+        Point::new(
+            TIME_FLYOUT_WIDTH - space::SM - btn_w,
+            footer_y + (FOOTER_HEIGHT - FOOTER_BUTTON_HEIGHT) / 2.0,
+        ),
+        Size::new(btn_w, FOOTER_BUTTON_HEIGHT),
+    );
+    let apply_interior = Rectangle::new(
+        Point::new(apply_bounds.x + 2.0, apply_bounds.y + 2.0),
+        Size::new(apply_bounds.width - 4.0, apply_bounds.height - 4.0),
+    );
+    let (apply_ink, _) = scan_ink(apply_interior, palette.accent_fill)
+        .expect("Apply button must paint checkmark icon and label");
+    let icon_slice = Rectangle::new(
+        Point::new(apply_ink.x, apply_interior.y),
+        Size::new(typography::CAPTION.size, apply_interior.height),
+    );
+    let (check_ink, _) = scan_ink(icon_slice, palette.accent_fill)
+        .expect("Apply button leading checkmark icon must paint ink");
+    assert!(
+        (check_ink.center_y() - apply_bounds.center_y()).abs() <= 0.75,
+        "Apply button checkmark center_y {:.2} drifted from button center {:.2}",
+        check_ink.center_y(),
+        apply_bounds.center_y()
+    );
+}
