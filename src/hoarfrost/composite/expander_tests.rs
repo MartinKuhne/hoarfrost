@@ -617,8 +617,8 @@ fn the_title_clears_its_resting_fill() {
     let p = palette();
     let ratio = contrast_ratio(p.text_primary, p.surface_raised);
     assert!(
-        approx(ratio, 12.3755),
-        "text.primary on surface.raised measured {ratio}, expected 12.3755"
+        approx(ratio, 12.7928),
+        "text.primary on surface.raised measured {ratio}, expected 12.7928"
     );
     assert!(ratio >= 4.5);
 }
@@ -628,8 +628,8 @@ fn the_chevron_clears_its_resting_fill() {
     let p = palette();
     let ratio = contrast_ratio(p.text_muted, p.surface_raised);
     assert!(
-        approx(ratio, 7.1553),
-        "text.muted on surface.raised measured {ratio}, expected 7.1553"
+        approx(ratio, 7.5041),
+        "text.muted on surface.raised measured {ratio}, expected 7.5041"
     );
 }
 
@@ -638,8 +638,8 @@ fn the_disabled_title_sits_inside_the_disabled_band() {
     let p = palette();
     let ratio = contrast_ratio(p.text_disabled, p.surface_raised);
     assert!(
-        approx(ratio, 5.5643),
-        "text.disabled on surface.raised measured {ratio}, expected 5.5643"
+        approx(ratio, 5.4230),
+        "text.disabled on surface.raised measured {ratio}, expected 5.4230"
     );
     assert!(
         meets_disabled_text_band(p.text_disabled, p.surface_raised),
@@ -652,8 +652,8 @@ fn the_body_text_clears_the_body_fill() {
     let p = palette();
     let ratio = contrast_ratio(p.text_primary, p.surface_base);
     assert!(
-        approx(ratio, 13.1590),
-        "text.primary on surface.base measured {ratio}, expected 13.1590"
+        approx(ratio, 13.7172),
+        "text.primary on surface.base measured {ratio}, expected 13.7172"
     );
 }
 

@@ -80,6 +80,7 @@ use crate::surface::menu::model::Menu;
 use crate::surface::menu::model::Row;
 use crate::token::color::Palette;
 use crate::token::contrast;
+use crate::token::{size, space};
 use crate::widget::button;
 use crate::widget::button::ButtonStyle;
 use crate::widget::button::ButtonVariant;
@@ -130,7 +131,7 @@ pub const NOTE_SEPARATOR_TOKEN: &str = "UIF-COMP-008 divergence: §3B.8 assigns 
                                       separator. Followed §3B.8.";
 
 /// The value §2.5 prints for `color.text.muted` against `color.surface.base`.
-pub const SEPARATOR_CONTRAST_SPEC: f32 = 7.61;
+pub const SEPARATOR_CONTRAST_SPEC: f32 = 8.05;
 
 /// **Recorded divergence** — `text.primary` is never painted by the trail.
 ///
@@ -149,34 +150,28 @@ pub const NOTE_PRIMARY_TOKEN_UNUSED: &str = "UIF-COMP-008 divergence: §2.5 give
 // Geometry
 // ---------------------------------------------------------------------------
 
-/// Height of the breadcrumb bar itself.
-///
-/// The bar is a fixed-height strip. [`collapse`] never returns a layout
-/// that would need a second row, so the bar's height cannot depend on how
-/// many crumbs were elided — the same `UIF-PRIN-003` zero-shift property
-/// the trail shares with the overflow toolbar.
-pub const BAR_HEIGHT: f32 = 28.0;
+/// Height of the breadcrumb bar itself — `size::CONTROL_SM` (28px, §3B.8).
+pub const BAR_HEIGHT: f32 = size::CONTROL_SM;
 
-/// Height of one crumb's clickable box.
-pub const SEGMENT_HEIGHT: f32 = 24.0;
+/// Height of one crumb's clickable box — `size::BAR_STATUS` (24px, §3B.8).
+pub const SEGMENT_HEIGHT: f32 = size::BAR_STATUS;
 
-/// Horizontal padding inside a crumb's box.
+/// Horizontal padding inside a crumb's box — `space::SM` (8px, §3B.8).
 ///
 /// A crumb's *measured* width already includes this padding: the caller
 /// measures label plus [`SEGMENT_PADDING_X`] on each side and hands the
 /// total to [`BreadcrumbItem::new`], which keeps the solver pure
 /// arithmetic with no text metrics inside it.
-pub const SEGMENT_PADDING_X: f32 = 6.0;
+pub const SEGMENT_PADDING_X: f32 = space::SM;
 
-/// Gap between two adjacent trail elements — and the whole footprint of a
-/// separator.
+/// Gap between two adjacent trail elements — `space::XS` (4px, §3B.8).
 ///
 /// The separator is painted in this gap rather than being a control with
 /// a gap around it, which is why it cannot be a click target.
-pub const SEGMENT_GAP: f32 = 4.0;
+pub const SEGMENT_GAP: f32 = space::XS;
 
-/// Width of the `[…]` trigger.
-pub const ELLIPSIS_TRIGGER_WIDTH: f32 = 28.0;
+/// Width of the `[…]` trigger — `size::CONTROL_SM` (28px, §3B.8).
+pub const ELLIPSIS_TRIGGER_WIDTH: f32 = size::CONTROL_SM;
 
 /// Floor on a crumb's measured width.
 ///

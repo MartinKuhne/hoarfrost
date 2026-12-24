@@ -59,8 +59,8 @@ pub use crate::strings::{LABEL_CLOSE, LABEL_PIN, LABEL_UNPIN};
 // Surface Geometry Constants & Tokens (§3B.12)
 // ---------------------------------------------------------------------------
 
-/// Default width of the side sheet drawer — 360px (§3B.12, `UIF-COMP-012`).
-pub const DEFAULT_WIDTH: f32 = 360.0;
+/// Default width of the side sheet drawer — `size::SHEET_DEFAULT_WIDTH` (360px, §3B.12, `UIF-COMP-012`).
+pub const DEFAULT_WIDTH: f32 = size::SHEET_DEFAULT_WIDTH;
 
 /// Minimum width of the side sheet drawer — 280px (§3B.12, `UIF-COMP-012`).
 pub const MIN_WIDTH: f32 = 280.0;

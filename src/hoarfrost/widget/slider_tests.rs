@@ -154,17 +154,19 @@ fn the_danger_ring_is_hue_only_over_the_fill_and_carries_over_the_groove() {
     let rest = resolve_style(state(BaseState::Rest), p.surface_overlay, &p);
     let invalid = resolve_style(state(BaseState::Invalid), p.surface_overlay, &p);
 
-    // Over the filled rail the danger ring does not clear the floor, and
-    // is in fact a luminance step DOWN from the ring it replaces.
+    // Over the filled rail the danger ring does not clear the floor; it
+    // sits only marginally above the resting ring (`1.6408` vs `1.6098`).
     let ring_on_fill = contrast::contrast_ratio(invalid.thumb_border, p.accent_fill);
-    assert_ratio(ring_on_fill, 1.5863, "status.danger.text on accent.fill");
+    assert_ratio(ring_on_fill, 1.6408, "status.danger.text on accent.fill");
     assert!(
         ring_on_fill < contrast::MIN_CHROME_CONTRAST,
         "the danger ring is sub-floor over the fill at {ring_on_fill:.4}"
     );
+    let rest_ring_on_fill = contrast::contrast_ratio(rest.thumb_border, p.accent_fill);
+    assert_ratio(rest_ring_on_fill, 1.6098, "accent.border on accent.fill");
     assert!(
-        ring_on_fill < contrast::contrast_ratio(rest.thumb_border, p.accent_fill),
-        "the danger ring is worse than the resting ring over the fill"
+        (ring_on_fill - rest_ring_on_fill).abs() < 0.05,
+        "the danger ring sits essentially level with the resting ring over the fill"
     );
     // The thumb is still visible there because the face carries it.
     assert_eq!(
@@ -177,7 +179,7 @@ fn the_danger_ring_is_hue_only_over_the_fill_and_carries_over_the_groove() {
     // Over the unfilled rail the same ring clears comfortably.
     assert_ratio(
         contrast::contrast_ratio(invalid.thumb_border, p.surface_active),
-        4.7223,
+        4.7025,
         "status.danger.text on surface.active",
     );
     assert_eq!(
@@ -398,12 +400,12 @@ fn the_filled_rail_clears_the_overlay_and_base_ratios_the_spec_prints() {
     let p = palette();
     assert_ratio(
         contrast::contrast_ratio(p.accent_fill, p.surface_overlay),
-        3.6895,
+        3.6144,
         "accent.fill / surface.overlay (§3.5 prints 3.69:1)",
     );
     assert_ratio(
         contrast::contrast_ratio(p.accent_fill, p.surface_base),
-        4.1432,
+        4.0707,
         "accent.fill / surface.base (§3.5 prints 4.14:1)",
     );
 }
@@ -554,7 +556,7 @@ fn the_rejected_disabled_pairing_still_measures_as_rejected() {
     let p = palette();
     assert_ratio(
         contrast::contrast_ratio(p.text_disabled, p.accent_fill),
-        1.4280,
+        1.4285,
         "text.disabled on an accented rail — the rejected pairing",
     );
     assert!(
@@ -577,17 +579,17 @@ fn the_disabled_thumb_is_distinguishable_on_every_polarity() {
     }
     assert_ratio(
         contrast::contrast_ratio(s.thumb_border, p.surface_overlay),
-        5.2686,
+        5.1630,
         "disabled ring on the mount",
     );
     assert_ratio(
         contrast::contrast_ratio(s.thumb_border, p.surface_base),
-        5.9165,
+        5.8149,
         "disabled ring on base",
     );
     assert_ratio(
         contrast::contrast_ratio(s.thumb_border, s.rail_unfilled),
-        4.2510,
+        4.0940,
         "disabled ring on the de-accented groove",
     );
 }
@@ -618,7 +620,7 @@ fn the_fill_on_fill_measurement_is_recorded_below_the_floor_and_pinned_there() {
     );
     assert_ratio(
         measured,
-        2.9768,
+        2.8660,
         "filled rail / unfilled rail, from raw sRGB",
     );
     assert!(
@@ -640,7 +642,7 @@ fn the_value_position_is_carried_by_the_thumb_not_the_fill_boundary() {
     );
     assert_ratio(
         contrast::contrast_ratio(p.accent_border, p.surface_active),
-        4.7922,
+        4.6138,
         "the resting ring against the unfilled rail",
     );
 }

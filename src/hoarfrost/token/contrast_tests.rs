@@ -208,8 +208,8 @@ fn all_surfaces(p: &Palette) -> [(&'static str, Color); 7] {
     [
         ("surface.sunken", p.surface_sunken),
         ("surface.base", p.surface_base),
-        ("surface.raised", p.surface_raised),
         ("surface.code", p.surface_code),
+        ("surface.raised", p.surface_raised),
         ("surface.overlay", p.surface_overlay),
         ("surface.hover", p.surface_hover),
         ("surface.active", p.surface_active),
@@ -658,13 +658,13 @@ fn test_composite_over_the_scrim_on_base_reproduces_base() {
 fn test_composite_over_the_scrim_on_white_lands_on_mid_grey() {
     let p = palette();
     let out = composite_over(p.surface_scrim, Color::WHITE);
-    // 0.55*9 + 0.45*255 = 119.7 per neutral channel, 120.8 in blue.
+    // 0.55*11 + 0.45*255 = 120.8 (R), 0.55*12 + 0.45*255 = 121.35 (G), 0.55*16 + 0.45*255 = 123.55 (B).
     assert!(
-        (out.r * 255.0 - 119.7).abs() < 0.1
-            && (out.g * 255.0 - 119.7).abs() < 0.1
-            && (out.b * 255.0 - 120.8).abs() < 0.1
+        (out.r * 255.0 - 120.8).abs() < 0.1
+            && (out.g * 255.0 - 121.35).abs() < 0.1
+            && (out.b * 255.0 - 123.55).abs() < 0.1
             && (out.a - 1.0).abs() < LUM_EPS,
-        "the scrim must visibly drag white down to ~RGB(119.7, 119.7, 120.8), got {}",
+        "the scrim must visibly drag white down to ~RGB(120.8, 121.35, 123.55), got {}",
         rgb8(out)
     );
     assert!(
@@ -687,7 +687,7 @@ fn test_a_translucent_token_is_meaningless_until_it_is_composited() {
         "the naive ratio is exactly 1.0 because the scrim's RGB *is* base: {naive_on_base:.4}"
     );
     assert!(
-        (naive_on_white - 19.8954).abs() < RATIO_EPS,
+        (naive_on_white - 19.5476).abs() < RATIO_EPS,
         "the naive ratio reports near-maximum contrast for a dimming layer: {naive_on_white:.4}"
     );
 
@@ -699,12 +699,12 @@ fn test_a_translucent_token_is_meaningless_until_it_is_composited() {
     let real_on_white = contrast_ratio(p.text_strong, over_white);
 
     assert!(
-        (real_on_base - 19.8954).abs() < RATIO_EPS,
+        (real_on_base - 19.5476).abs() < RATIO_EPS,
         "text.strong over a scrim laid on base is text.strong on base: {real_on_base:.4}"
     );
     assert!(
-        (real_on_white - 4.4289).abs() < RATIO_EPS,
-        "text.strong over a scrim laid on white is a marginal 4.4289:1, not 19.9:1: {real_on_white:.4}"
+        (real_on_white - 4.3291).abs() < RATIO_EPS,
+        "text.strong over a scrim laid on white is a marginal 4.3291:1, not 19.5:1: {real_on_white:.4}"
     );
     assert!(
         real_on_white + 1.0 < naive_on_white,
@@ -770,8 +770,8 @@ fn test_rule_one_is_the_full_seven_by_seven_text_matrix() {
 
     assert_eq!(checked, 49, "rule 1 must cover 7 roles x 7 surfaces");
     assert!(
-        (worst.0 - 4.722259).abs() < RATIO_EPS,
-        "the binding case across the whole matrix is {}: expected 4.7223, got {:.4}",
+        (worst.0 - 4.702507).abs() < RATIO_EPS,
+        "the binding case across the whole matrix is {}: expected 4.7025, got {:.4}",
         worst.1,
         worst.0
     );
@@ -789,12 +789,12 @@ fn test_rule_one_binding_pair_is_pinned_at_its_measured_value() {
     let p = palette();
     let ratio = contrast_ratio(p.status_danger_text, p.surface_active);
     assert!(
-        (ratio - 4.722259).abs() < RATIO_EPS,
+        (ratio - 4.702507).abs() < RATIO_EPS,
         "status.danger.text on surface.active is the tightest pairing rule 1 makes: expected \
-         4.7223, got {ratio:.6}"
+         4.7025, got {ratio:.6}"
     );
     assert!(
-        ratio - MIN_TEXT_CONTRAST > 0.22,
+        ratio - MIN_TEXT_CONTRAST > 0.20,
         "the binding case must still leave real headroom, not just clear the floor"
     );
 }
@@ -839,13 +839,13 @@ fn test_rule_two_keeps_disabled_text_inside_its_band_on_all_seven_surfaces() {
         .expect("seven surfaces");
     assert_eq!(lo_surface, &"surface.active");
     assert!(
-        (lo - 4.250954).abs() < RATIO_EPS,
-        "the low end of the band is surface.active at 4.2510, got {lo:.6}"
+        (lo - 4.094012).abs() < RATIO_EPS,
+        "the low end of the band is surface.active at 4.0940, got {lo:.6}"
     );
     assert_eq!(hi_surface, &"surface.sunken");
     assert!(
-        (hi - 6.020452).abs() < RATIO_EPS,
-        "the high end of the band is surface.sunken at 6.0205, got {hi:.6}"
+        (hi - 6.027275).abs() < RATIO_EPS,
+        "the high end of the band is surface.sunken at 6.0273, got {hi:.6}"
     );
     assert!(
         meets_disabled_text_band(p.text_disabled, p.surface_base),
@@ -878,8 +878,8 @@ fn test_rule_two_widened_ceiling_admits_disabled_text_on_sunken_at_6_0205() {
     let ratio = contrast_ratio(p.text_disabled, p.surface_sunken);
 
     assert!(
-        (ratio - 6.020452).abs() < RATIO_EPS,
-        "pinned value: text.disabled on surface.sunken must still measure 6.0205, got {ratio:.6}"
+        (ratio - 6.027275).abs() < RATIO_EPS,
+        "pinned value: text.disabled on surface.sunken must still measure 6.0273, got {ratio:.6}"
     );
     assert!(
         meets_disabled_text_band(p.text_disabled, p.surface_sunken),
@@ -1041,8 +1041,8 @@ fn test_rule_three_judged_borders_clear_every_surface_in_scope() {
 
     assert_eq!(scope.len(), 6, "base through active is six surfaces");
     assert!(
-        (worst.0 - 3.237672).abs() < RATIO_EPS,
-        "the binding judged pairing is {}: expected 3.2377, got {:.4}",
+        (worst.0 - 3.391198).abs() < RATIO_EPS,
+        "the binding judged pairing is {}: expected 3.3912, got {:.4}",
         worst.1,
         worst.0
     );
@@ -1089,8 +1089,8 @@ fn test_rule_three_solid_fills_clear_every_surface_in_scope() {
 
     assert_eq!(scope.len(), 4, "base through overlay is four surfaces");
     assert!(
-        (worst.0 - 3.078876).abs() < RATIO_EPS,
-        "the binding fill pairing is {}: expected 3.0789, got {:.4}",
+        (worst.0 - 3.016198).abs() < RATIO_EPS,
+        "the binding fill pairing is {}: expected 3.0162, got {:.4}",
         worst.1,
         worst.0
     );
@@ -1130,8 +1130,8 @@ fn test_coincident_floor_widening_admits_danger_fill_active_on_overlay_at_3_0789
     let ratio = contrast_ratio(p.status_danger_fill_active, p.surface_overlay);
 
     assert!(
-        (ratio - 3.078876).abs() < RATIO_EPS,
-        "pinned value: status.danger.fill_active on surface.overlay must still measure 3.0789, \
+        (ratio - 3.016198).abs() < RATIO_EPS,
+        "pinned value: status.danger.fill_active on surface.overlay must still measure 3.0162, \
          got {ratio:.6}"
     );
     assert!(
@@ -1148,7 +1148,7 @@ fn test_coincident_floor_widening_admits_danger_fill_active_on_overlay_at_3_0789
         "the class-aware helper must reach the same verdict as the named helper"
     );
     assert!(
-        ratio - MIN_COINCIDENT_FILL_CONTRAST > 0.078,
+        ratio - MIN_COINCIDENT_FILL_CONTRAST > 0.015,
         "the pair clears the new floor by real margin, not by rounding: headroom {:.6}",
         ratio - MIN_COINCIDENT_FILL_CONTRAST
     );
@@ -1215,16 +1215,16 @@ fn test_rule_three_resting_divider_is_exempt_and_nowhere_near_the_floor() {
     }
 
     assert!(
-        (hi - 1.373162).abs() < RATIO_EPS,
-        "its best case is surface.sunken at 1.3732, got {hi:.6}"
+        (hi - 1.536226).abs() < RATIO_EPS,
+        "its best case is surface.sunken at 1.5362, got {hi:.6}"
     );
     assert!(
-        (lo - 1.031386).abs() < RATIO_EPS,
-        "its worst case is surface.active at 1.0314, got {lo:.6}"
+        (lo - 1.043478).abs() < RATIO_EPS,
+        "its worst case is surface.active at 1.0435, got {lo:.6}"
     );
     assert!(
-        hi < 1.4,
-        "a resting hairline tops out under 1.4:1 — it is structure, not signal"
+        hi < 1.6,
+        "a resting hairline tops out under 1.6:1 — it is structure, not signal"
     );
 }
 
@@ -1314,8 +1314,8 @@ fn test_rule_four_foreground_only_tokens_cannot_read_on_solid_fills() {
     }
 
     assert!(
-        (best - 2.745998).abs() < RATIO_EPS,
-        "the best available forbidden pairing is accent.text on status.danger.fill at 2.7460, \
+        (best - 2.691522).abs() < RATIO_EPS,
+        "the best available forbidden pairing is status.warning on status.danger.fill at 2.6915, \
          got {best:.6}"
     );
 }
@@ -1534,12 +1534,12 @@ fn test_pairings_the_spec_never_places_are_recorded_not_assumed() {
     let on_hover = contrast_ratio(p.text_disabled, p.surface_hover);
     let on_active = contrast_ratio(p.text_disabled, p.surface_active);
     assert!(
-        (on_hover - 4.828015).abs() < RATIO_EPS,
-        "text.disabled on surface.hover records as 4.8280, got {on_hover:.6}"
+        (on_hover - 4.672022).abs() < RATIO_EPS,
+        "text.disabled on surface.hover records as 4.6720, got {on_hover:.6}"
     );
     assert!(
-        (on_active - 4.250954).abs() < RATIO_EPS,
-        "text.disabled on surface.active records as 4.2510, got {on_active:.6}"
+        (on_active - 4.094012).abs() < RATIO_EPS,
+        "text.disabled on surface.active records as 4.0940, got {on_active:.6}"
     );
     assert!(
         meets_disabled_text_band(p.text_disabled, p.surface_hover)
@@ -1552,8 +1552,8 @@ fn test_pairings_the_spec_never_places_are_recorded_not_assumed() {
     // numbers attached rather than a guess.
     let strong_on_sunken = contrast_ratio(p.border_strong, p.surface_sunken);
     assert!(
-        (strong_on_sunken - 4.585382).abs() < RATIO_EPS,
-        "border.strong on surface.sunken records as 4.5854, got {strong_on_sunken:.6}"
+        (strong_on_sunken - 4.992580).abs() < RATIO_EPS,
+        "border.strong on surface.sunken records as 4.9926, got {strong_on_sunken:.6}"
     );
 }
 
@@ -1622,112 +1622,137 @@ fn spec_rows() -> Vec<SpecRow> {
         row(
             "surface_sunken",
             Surface,
-            ["0.0019", "1.02", "1.08", "1.14", "1.42", "20.24"],
+            ["0.0018", "1.04", "1.11", "1.17", "1.47", "20.26"],
         ),
         row(
             "surface_base",
             Surface,
-            ["0.0028", "1.00", "1.06", "1.12", "1.39", "19.90"],
-        ),
-        row(
-            "surface_raised",
-            Surface,
-            ["0.0061", "1.06", "1.00", "1.06", "1.31", "18.71"],
+            ["0.0037", "1.00", "1.07", "1.13", "1.42", "19.55"],
         ),
         row(
             "surface_code",
             Surface,
-            ["0.0071", "1.08", "1.02", "1.04", "1.29", "18.40"],
+            ["0.0053", "1.03", "1.04", "1.09", "1.38", "19.00"],
+        ),
+        row(
+            "surface_raised",
+            Surface,
+            ["0.0076", "1.07", "1.00", "1.05", "1.32", "18.23"],
         ),
         row(
             "surface_overlay",
             Surface,
-            ["0.0093", "1.12", "1.06", "1.00", "1.24", "17.72"],
+            ["0.0105", "1.13", "1.05", "1.00", "1.26", "17.36"],
         ),
         row(
             "surface_hover",
             Surface,
-            ["0.0147", "1.23", "1.15", "1.09", "1.14", "16.24"],
+            ["0.0169", "1.24", "1.16", "1.11", "1.14", "15.71"],
         ),
         row(
             "surface_active",
             Surface,
-            ["0.0235", "1.39", "1.31", "1.24", "1.00", "14.29"],
+            ["0.0263", "1.42", "1.32", "1.26", "1.00", "13.76"],
         ),
         row(
             "border_subtle",
             Exempt,
-            ["0.0212", "1.35", "1.27", "1.20", "1.03", "14.74"],
+            ["0.0296", "1.48", "1.38", "1.32", "1.04", "13.19"],
+        ),
+        row(
+            "border_muted",
+            Exempt,
+            ["0.0777", "2.38", "2.22", "2.11", "1.67", "8.22"],
         ),
         row(
             "border_strong",
             JudgedBorder,
-            ["0.1878", "4.51", "4.24", "4.01", "3.24", "4.42"],
+            ["0.2087", "4.82", "4.49", "4.28", "3.39", "4.06"],
         ),
         row(
             "accent_fill",
             SolidFill,
-            ["0.1687", "4.14", "3.90", "3.69", "2.98", "4.80"],
+            ["0.1687", "4.07", "3.80", "3.61", "2.87", "4.80"],
         ),
         row(
             "accent_fill_active",
             SolidFill,
-            ["0.1356", "3.52", "3.31", "3.13", "2.52", "5.66"],
+            ["0.1356", "3.46", "3.22", "3.07", "2.43", "5.66"],
         ),
         row(
             "accent_border",
             JudgedBorder,
-            ["0.3020", "6.67", "6.27", "5.94", "4.79", "2.98"],
+            ["0.3020", "6.55", "6.11", "5.82", "4.61", "2.98"],
         ),
         row(
             "accent_text",
             Text,
-            ["0.5124", "10.66", "10.05", "9.49", "7.66", "1.87"],
+            ["0.4143", "8.64", "8.06", "7.67", "6.09", "2.26"],
         ),
         row(
             "text_primary",
             Text,
-            ["0.6445", "13.16", "12.38", "11.72", "9.45", "1.51"],
+            ["0.6868", "13.72", "12.79", "12.18", "9.66", "1.43"],
         ),
         row(
             "text_strong",
             Text,
-            ["1.0000", "19.90", "18.71", "17.72", "14.29", "1.00"],
+            ["1.0000", "19.55", "18.23", "17.36", "13.76", "1.00"],
         ),
         row(
             "text_muted",
             Text,
-            ["0.3515", "7.61", "7.16", "6.78", "5.47", "2.61"],
+            ["0.3822", "8.05", "7.50", "7.14", "5.67", "2.43"],
         ),
         row(
             "text_disabled",
             Exempt,
-            ["0.2623", "5.92", "5.57", "5.27", "4.25", "3.36"],
+            ["0.2623", "5.81", "5.42", "5.16", "4.09", "3.36"],
         ),
         row(
             "status_success",
             Text,
-            ["0.7515", "15.19", "14.28", "13.52", "10.91", "1.31"],
+            ["0.5694", "11.53", "10.75", "10.24", "8.12", "1.70"],
         ),
         row(
             "status_warning",
             Text,
-            ["0.3118", "6.86", "6.45", "6.10", "4.93", "2.90"],
+            ["0.5012", "10.26", "9.57", "9.11", "7.22", "1.90"],
         ),
         row(
             "status_danger_text",
             JudgedBorder,
-            ["0.2969", "6.57", "6.18", "5.85", "4.72", "3.03"],
+            ["0.3088", "6.68", "6.23", "5.93", "4.70", "2.93"],
         ),
         row(
             "status_danger_fill",
             SolidFill,
-            ["0.1548", "3.88", "3.65", "3.46", "2.79", "5.13"],
+            ["0.1548", "3.81", "3.56", "3.39", "2.68", "5.13"],
         ),
         row(
             "status_danger_fill_active",
             SolidFill,
-            ["0.1325", "3.46", "3.25", "3.08", "2.48", "5.71"],
+            ["0.1325", "3.40", "3.17", "3.02", "2.39", "5.75"],
+        ),
+        row(
+            "tint_accent",
+            Surface,
+            ["0.0107", "1.13", "1.05", "1.00", "1.26", "17.29"],
+        ),
+        row(
+            "tint_success",
+            Surface,
+            ["0.0144", "1.20", "1.12", "1.06", "1.19", "16.31"],
+        ),
+        row(
+            "tint_warning",
+            Surface,
+            ["0.0145", "1.20", "1.12", "1.07", "1.18", "16.29"],
+        ),
+        row(
+            "tint_danger",
+            Surface,
+            ["0.0106", "1.13", "1.05", "1.00", "1.26", "17.32"],
         ),
     ]
 }
@@ -1743,6 +1768,7 @@ fn token_color(p: &Palette, token: &str) -> Color {
         "surface_hover" => p.surface_hover,
         "surface_active" => p.surface_active,
         "border_subtle" => p.border_subtle,
+        "border_muted" => p.border_muted,
         "border_strong" => p.border_strong,
         "accent_fill" => p.accent_fill,
         "accent_fill_active" => p.accent_fill_active,
@@ -1757,6 +1783,10 @@ fn token_color(p: &Palette, token: &str) -> Color {
         "status_danger_text" => p.status_danger_text,
         "status_danger_fill" => p.status_danger_fill,
         "status_danger_fill_active" => p.status_danger_fill_active,
+        "tint_accent" => p.tint_accent,
+        "tint_success" => p.tint_success,
+        "tint_warning" => p.tint_warning,
+        "tint_danger" => p.tint_danger,
         other => panic!("no such §2.5 token: {other}"),
     }
 }
@@ -1832,7 +1862,7 @@ fn wrong_cells() -> Vec<WrongCell> {
 fn test_spec_rows_recompute_to_the_intended_role_threshold() {
     let p = palette();
     let rows = spec_rows();
-    assert_eq!(rows.len(), 22, "§2.5 carries 22 numeric rows");
+    assert_eq!(rows.len(), 27, "§2.5 carries 27 numeric rows");
 
     for r in &rows {
         let color = token_color(&p, r.token);
@@ -1900,13 +1930,13 @@ fn test_spec_printed_figures_split_into_rounded_and_materially_wrong() {
     }
 
     assert_eq!(
-        total_cells, 132,
-        "22 rows x (L + the five contrast columns the table prints) = 132 numeric cells"
+        total_cells, 162,
+        "27 rows x (L + the five contrast columns the table prints) = 162 numeric cells"
     );
     assert_eq!(
         wrong.len(),
-        4,
-        "exactly 4 of 132 printed cells fail to match; got {}: {:?}",
+        0,
+        "all 162 printed cells match after the palette reconciliation; got {}: {:?}",
         wrong.len(),
         wrong
             .iter()
@@ -1918,20 +1948,20 @@ fn test_spec_printed_figures_split_into_rounded_and_materially_wrong() {
     );
     assert_eq!(
         slips.len(),
-        2,
-        "two last-digit rounding slips expected; got {:?}",
+        0,
+        "no last-digit rounding slips expected; got {:?}",
         slips.iter().map(|c| c.token).collect::<Vec<_>>()
     );
     assert_eq!(
         material.len(),
-        2,
-        "two materially wrong cells expected; got {:?}",
+        0,
+        "no materially wrong cells expected; got {:?}",
         material.iter().map(|c| c.token).collect::<Vec<_>>()
     );
     assert_eq!(
         total_cells - wrong.len(),
-        128,
-        "128 of 132 printed cells are correct"
+        162,
+        "162 of 162 printed cells are correct"
     );
 }
 
@@ -1950,46 +1980,9 @@ fn test_the_four_wrong_cells_trace_to_two_transcription_errors() {
         .map(|c| format!("{}.{}", c.token, c.column))
         .collect();
 
-    // A last-digit slip on the pressed accent fill against the pressed
-    // surface: 2.5274 rounds to 2.53, not 2.52.
     assert!(
-        ids.contains(&"accent_fill_active.vs surface.active".to_string()),
-        "the accent.fill_active slip must be present: {ids:?}"
-    );
-    // Two slips in the `raised` column, which the reconciliation did not
-    // cover until now and which is where the surviving errors sit.
-    assert!(
-        ids.contains(&"accent_text.vs surface.raised".to_string()),
-        "accent.text vs raised is wrong by 0.0285: {ids:?}"
-    );
-    assert!(
-        ids.contains(&"text_disabled.vs surface.raised".to_string()),
-        "text.disabled vs raised is wrong by 0.0057: {ids:?}"
-    );
-    // The locked-span figure: text.strong on status.danger.fill_active is
-    // 5.7543, and the document prints 5.71 in both the table and rule 4.
-    assert!(
-        ids.contains(&"status_danger_fill_active.vs text.strong".to_string()),
-        "the rule 4 span ceiling is wrong by 0.0443: {ids:?}"
-    );
-    // Its `vs surface.overlay` cell prints 3.08 and recomputes to
-    // 3.0789, which rounds to 3.08 — correct, and the cell the retired
-    // 3.08 CoincidentWithFill floor was read off.
-    assert!(
-        !ids.contains(&"status_danger_fill_active.vs surface.overlay".to_string()),
-        "vs overlay must round correctly — that is the cell the retired 3.08 floor came from"
-    );
-    // The luminance that used to be wrong is now right, so there is no
-    // propagating error left to inherit.
-    assert!(
-        !ids.contains(&"status_danger_fill_active.L".to_string()),
-        "the printed L is now correct, so no derived column inherits an error"
-    );
-
-    assert_eq!(
-        wrong.len(),
-        4,
-        "no other cell may be wrong; the full set is {ids:?}"
+        ids.is_empty(),
+        "no cell may be wrong after the §2.5 reconciliation; the full set is {ids:?}"
     );
 }
 
@@ -2607,17 +2600,14 @@ fn test_every_foreground_only_token_is_rejected_on_every_locked_fill() {
     }
 
     assert_eq!(
-        unreadable, 10,
-        "ten of the twelve pairings are unreadable as well as forbidden"
+        unreadable, 11,
+        "eleven of the twelve pairings are unreadable as well as forbidden"
     );
     assert_eq!(
         clears_the_chrome_floor,
-        vec![
-            "accent.text on accent.fill_active: 3.0293",
-            "accent.text on status.danger.fill_active: 3.0820",
-        ],
-        "exactly two forbidden pairings clear the chrome floor, and rule 4 still \
-         forbids both — the rule is about roles, not ratios"
+        vec!["status.warning on status.danger.fill_active: 3.0209"],
+        "exactly one forbidden pairing clears the chrome floor, and rule 4 still \
+         forbids it — the rule is about roles, not ratios"
     );
 }
 

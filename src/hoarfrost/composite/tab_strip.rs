@@ -26,8 +26,8 @@ pub use crate::strings::{
 /// Standard height of a tab strip in pixels (`size.control.lg` - 36px, §4.4.1, `UIF-TAB-001`).
 pub const TAB_STRIP_HEIGHT: f32 = size::CONTROL_LG;
 
-/// Minimum width of an individual tab in pixels (96px, §2.2, §4.4.3).
-pub const TAB_MIN_WIDTH: f32 = 96.0;
+/// Minimum width of an individual tab in pixels (120px, §2.2, §4.4.3).
+pub const TAB_MIN_WIDTH: f32 = 120.0;
 
 /// Maximum width of an individual tab in pixels (220px, §2.2, §4.4.3).
 pub const TAB_MAX_WIDTH: f32 = 220.0;
@@ -546,11 +546,17 @@ impl<'a, Message: 'a + Clone> From<TabStrip<'a, Message>> for Element<'a, Messag
 
             let mut tab_content = iced::widget::Row::new()
                 .spacing(space::XS)
-                .padding(iced::Padding::new(0.0).horizontal(space::SM))
+                .padding(iced::Padding {
+                    top: 0.0,
+                    bottom: 0.0,
+                    left: space::SM,
+                    right: space::XS,
+                })
                 .align_y(alignment::Vertical::Center)
                 .height(Length::Fill);
 
-            if tab.is_dirty {
+            // Permanently reserve the 12px leading status slot so toggling dirty never shifts the title (UIF-PRIN-003).
+            let status_slot = if tab.is_dirty {
                 let dirty_dot = iced::widget::container(
                     iced::widget::Space::new()
                         .width(DIRTY_DOT_DIAMETER)
@@ -566,13 +572,15 @@ impl<'a, Message: 'a + Clone> From<TabStrip<'a, Message>> for Element<'a, Messag
                     text_color: None,
                 });
 
-                let status_slot = iced::widget::container(dirty_dot)
+                iced::widget::container(dirty_dot)
                     .width(Length::Fixed(STATUS_SLOT_WIDTH))
                     .align_x(alignment::Horizontal::Center)
-                    .align_y(alignment::Vertical::Center);
-
-                tab_content = tab_content.push(status_slot);
-            }
+                    .align_y(alignment::Vertical::Center)
+            } else {
+                iced::widget::container(iced::widget::Space::new().width(STATUS_SLOT_WIDTH))
+                    .width(Length::Fixed(STATUS_SLOT_WIDTH))
+            };
+            tab_content = tab_content.push(status_slot);
 
             let title_font = resolve_tab_font(is_active);
 

@@ -430,11 +430,10 @@ fn the_description_stacks_below_the_title_rather_than_beside_it() {
         title.y,
     );
     assert!(
-        (description.y - (title.y + title.height)).abs() <= EDGE_EPSILON,
-        "description top y {:.2} must abut the title's bottom edge {:.2}; a gap or an \
-         overlap means the lines are not stacked flush",
+        (description.y - (title.y + title.height + settings_row::TEXT_GAP)).abs() <= EDGE_EPSILON,
+        "description top y {:.2} must sit TEXT_GAP below the title's bottom edge {:.2}",
         description.y,
-        title.y + title.height,
+        title.y + title.height + settings_row::TEXT_GAP,
     );
     assert!(
         (description.x - title.x).abs() <= EDGE_EPSILON,

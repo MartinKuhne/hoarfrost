@@ -289,13 +289,15 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
         let cancel_text = iced::widget::text(LABEL_CANCEL)
             .size(typography::CAPTION.size)
             .line_height(typography::CAPTION.iced_line_height())
+            .height(Length::Fill)
+            .align_y(iced::alignment::Vertical::Center)
             .color(palette.text_muted);
 
         iced::widget::button(cancel_text)
             .height(FOOTER_BUTTON_HEIGHT)
             .padding(iced::Padding {
-                top: space::XXS,
-                bottom: space::XXS,
+                top: 0.0,
+                bottom: 0.0,
                 left: space::MD,
                 right: space::MD,
             })
@@ -323,6 +325,8 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
     let prev_text = iced::widget::text(LABEL_PREVIOUS)
         .size(typography::CAPTION.size)
         .line_height(typography::CAPTION.iced_line_height())
+        .height(Length::Fill)
+        .align_y(iced::alignment::Vertical::Center)
         .color(if can_prev {
             palette.text_primary
         } else {
@@ -332,8 +336,8 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
     let mut prev_btn = iced::widget::button(prev_text)
         .height(FOOTER_BUTTON_HEIGHT)
         .padding(iced::Padding {
-            top: space::XXS,
-            bottom: space::XXS,
+            top: 0.0,
+            bottom: 0.0,
             left: space::MD,
             right: space::MD,
         })
@@ -370,6 +374,8 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
         let finish_text = iced::widget::text(LABEL_FINISH)
             .size(typography::CAPTION.size)
             .line_height(typography::CAPTION.iced_line_height())
+            .height(Length::Fill)
+            .align_y(iced::alignment::Vertical::Center)
             .color(if can_finish {
                 palette.text_strong
             } else {
@@ -379,8 +385,8 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
         let mut btn = iced::widget::button(finish_text)
             .height(FOOTER_BUTTON_HEIGHT)
             .padding(iced::Padding {
-                top: space::XXS,
-                bottom: space::XXS,
+                top: 0.0,
+                bottom: 0.0,
                 left: space::MD,
                 right: space::MD,
             })
@@ -419,6 +425,8 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
         let next_text = iced::widget::text(LABEL_NEXT)
             .size(typography::CAPTION.size)
             .line_height(typography::CAPTION.iced_line_height())
+            .height(Length::Fill)
+            .align_y(iced::alignment::Vertical::Center)
             .color(if can_next {
                 palette.text_strong
             } else {
@@ -428,8 +436,8 @@ pub fn wizard_footer<'a, Message: 'a + Clone, StepId: 'a + Clone + PartialEq>(
         let mut btn = iced::widget::button(next_text)
             .height(FOOTER_BUTTON_HEIGHT)
             .padding(iced::Padding {
-                top: space::XXS,
-                bottom: space::XXS,
+                top: 0.0,
+                bottom: 0.0,
                 left: space::MD,
                 right: space::MD,
             })

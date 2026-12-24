@@ -645,9 +645,9 @@ fn test_the_two_spec_focus_cells_fall_out_of_the_shared_rule() {
          {accent_on_hover:.4}:1, so it must win"
     );
     assert!(
-        (accent_on_hover - 5.4427).abs() < RATIO_EPS,
+        (accent_on_hover - 5.2652).abs() < RATIO_EPS,
         "the normal focused row's outline measures {accent_on_hover:.4}:1, \
-         expected the solver's 5.4427 — §4.9.2 prints 5.35, which is the \
+         expected the solver's 5.2652 — §4.9.2 prints 5.35, which is the \
          spec's rounding and not the truth"
     );
     assert_eq!(normal.width, shape::BORDER_HAIRLINE);

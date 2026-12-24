@@ -244,8 +244,8 @@ fn the_resting_label_ratios_match_the_ones_the_spec_prints() {
     let palette = Palette::dark();
     let cells = hyperlink_cells();
     for (mount_name, mount, printed) in [
-        ("base", palette.surface_base, 10.66_f32),
-        ("overlay", palette.surface_overlay, 9.49_f32),
+        ("base", palette.surface_base, 8.64_f32),
+        ("overlay", palette.surface_overlay, 7.67_f32),
     ] {
         let cell = cells
             .iter()
@@ -269,8 +269,8 @@ fn the_disabled_label_ratios_match_the_ones_the_spec_prints() {
     let palette = Palette::dark();
     let cells = hyperlink_cells();
     for (mount_name, mount, printed) in [
-        ("base", palette.surface_base, 5.92_f32),
-        ("overlay", palette.surface_overlay, 5.27_f32),
+        ("base", palette.surface_base, 5.81_f32),
+        ("overlay", palette.surface_overlay, 5.16_f32),
     ] {
         let cell = cells
             .iter()

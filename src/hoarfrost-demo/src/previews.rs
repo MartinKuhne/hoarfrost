@@ -365,7 +365,7 @@ pub fn slider_preview() -> Section<'static> {
         })
         .collect();
 
-    preview_section("Slider resolver (UIF-ATOM-010)", variants)
+    preview_section("Slider resolver (UIF-ATOM-005)", variants)
 }
 
 /// `number_box::resolve_style(state, palette)` across the base states.
@@ -390,7 +390,7 @@ pub fn number_box_preview() -> Section<'static> {
         })
         .collect();
 
-    preview_section("Number box resolver (UIF-ATOM-011)", variants)
+    preview_section("Number box resolver (UIF-ATOM-005)", variants)
 }
 
 // ---------------------------------------------------------------------------
@@ -462,7 +462,7 @@ pub fn list_tile_preview() -> Section<'static> {
         })
         .collect();
 
-    preview_section("List tile resolver (UIF-COMP-006)", variants)
+    preview_section("List tile resolver (UIF-COMP-005)", variants)
 }
 
 /// `table_column::resolve_widths` plus `CellStyle::resolve` per band.
@@ -513,7 +513,7 @@ pub fn table_preview() -> Section<'static> {
         ));
     }
 
-    preview_section("Table resolver (UIF-COMP-011)", variants)
+    preview_section("Table resolver (UIF-COMP-007)", variants)
 }
 
 /// `info_bar::resolve_style(severity, surface, palette)` — the paint a
@@ -539,7 +539,7 @@ pub fn notification_preview() -> Section<'static> {
         })
         .collect();
 
-    preview_section("Toast / notification resolver (UIF-COMP-009)", variants)
+    preview_section("Toast / notification resolver (UIF-COMP-002)", variants)
 }
 
 /// `breadcrumb::collapse` and the crumb colour resolver.
@@ -606,7 +606,7 @@ pub fn breadcrumb_preview() -> Section<'static> {
         )],
     ));
 
-    preview_section("Breadcrumb resolver (UIF-COMP-004)", variants)
+    preview_section("Breadcrumb resolver (UIF-COMP-008)", variants)
 }
 
 /// `overflow_toolbar::fit(items, width)` at two widths.

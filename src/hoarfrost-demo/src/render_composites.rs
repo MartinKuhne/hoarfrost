@@ -45,11 +45,11 @@ fn composite_builders() -> Vec<(&'static str, CompositeBuilder)> {
             pane_composites::stepper_section as CompositeBuilder,
         ),
         (
-            "Pagination bar (UIF-COMP-012)",
+            "Pagination bar (UIF-COMP-014)",
             pane_composites::pagination_section as CompositeBuilder,
         ),
         (
-            "Pips pager (UIF-COMP-013)",
+            "Pips pager (UIF-COMP-011)",
             pane_composites::pips_pager_section as CompositeBuilder,
         ),
         (
@@ -72,7 +72,7 @@ fn composite_builders() -> Vec<(&'static str, CompositeBuilder)> {
             "Keybind recorder (UIF-COMP-015)",
             pane_composites::keybind_section as CompositeBuilder,
         ),
-        ("Skeleton (UIF-COMP-015)", |_| {
+        ("Skeleton (UIF-COMP-014)", |_| {
             pane_composites::skeleton_section()
         }),
         (
@@ -84,11 +84,11 @@ fn composite_builders() -> Vec<(&'static str, CompositeBuilder)> {
             pane_composites::command_palette_section as CompositeBuilder,
         ),
         (
-            "Form field (UIF-COMP-016)",
+            "Form field (UIF-COMP-001)",
             pane_composites::form_field_section as CompositeBuilder,
         ),
         (
-            "Settings rows (UIF-COMP-017)",
+            "Settings rows (UIF-COMP-001)",
             pane_composites::settings_rows_section as CompositeBuilder,
         ),
         (
@@ -172,7 +172,7 @@ fn the_skeleton_paints_although_it_counts_as_zero_widgets() {
 }
 
 // ---------------------------------------------------------------------------
-// Settings rows (UIF-COMP-017) — the row that once laid out half its
+// Settings rows (UIF-COMP-001) — the row that once laid out half its
 // declared height
 // ---------------------------------------------------------------------------
 

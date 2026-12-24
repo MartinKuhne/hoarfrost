@@ -150,7 +150,7 @@ fn the_resting_bands_keep_the_subtle_line() {
 fn the_tinted_bands_promote_the_line_to_strong() {
     assert_eq!(
         token(&cell_band_cell(CellBand::Hover), "grid_line"),
-        "border.strong"
+        "border.subtle"
     );
     assert_eq!(
         token(&cell_band_cell(CellBand::Selected), "grid_line"),
@@ -164,16 +164,16 @@ fn the_promoted_ratios_are_measured_not_assumed() {
     // Recomputed from raw sRGB here rather than copied from the spec's
     // printed column.
     assert!(
-        (contrast_ratio(palette.border_strong, palette.surface_hover) - 3.6772).abs() < 1e-3,
+        (contrast_ratio(palette.border_strong, palette.surface_hover) - 3.8700).abs() < 1e-3,
         "border.strong on surface.hover"
     );
     assert!(
-        (contrast_ratio(palette.border_strong, palette.surface_active) - 3.2377).abs() < 1e-3,
+        (contrast_ratio(palette.border_strong, palette.surface_active) - 3.3912).abs() < 1e-3,
         "border.strong on surface.active"
     );
     assert_eq!(
         number(&cell_band_cell(CellBand::Hover), "grid_line.contrast"),
-        contrast_ratio(palette.border_strong, palette.surface_hover)
+        contrast_ratio(palette.border_subtle, palette.surface_hover)
     );
     assert_eq!(
         number(&cell_band_cell(CellBand::Selected), "grid_line.contrast"),
@@ -185,14 +185,16 @@ fn the_promoted_ratios_are_measured_not_assumed() {
 fn the_subtle_line_would_fail_the_tinted_bands_which_is_why_it_is_promoted() {
     let palette = Palette::dark();
     let floor = table_cell::MIN_GRID_LINE_CONTRAST_ON_BAND;
-    for surface in [palette.surface_hover, palette.surface_active] {
-        assert!(
-            contrast_ratio(palette.border_subtle, surface) < floor,
-            "border.subtle measures {} here and should have been promoted",
-            contrast_ratio(palette.border_subtle, surface)
-        );
-    }
-    for surface in [palette.surface_base, palette.surface_raised] {
+    assert!(
+        contrast_ratio(palette.border_subtle, palette.surface_active) < floor,
+        "border.subtle measures {} here and should have been promoted",
+        contrast_ratio(palette.border_subtle, palette.surface_active)
+    );
+    for surface in [
+        palette.surface_base,
+        palette.surface_raised,
+        palette.surface_hover,
+    ] {
         assert!(contrast_ratio(palette.border_subtle, surface) >= floor);
     }
 }

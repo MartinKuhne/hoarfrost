@@ -414,36 +414,36 @@ fn the_pinned_figures_recompute_from_the_palette() {
     let p = palette();
     assert!(approx(
         contrast_ratio(p.border_strong, p.surface_raised),
-        4.2379
+        4.4921
     ));
     assert!(approx(
         contrast_ratio(p.border_strong, p.surface_base),
-        4.5062
+        4.8167
     ));
     assert!(approx(
         contrast_ratio(p.border_strong, p.surface_hover),
-        3.6772
+        3.8700
     ));
     assert!(approx(
         contrast_ratio(p.border_strong, p.surface_active),
-        3.2377
+        3.3912
     ));
     assert!(approx(
         contrast_ratio(p.border_strong, p.accent_fill),
-        1.0876
+        1.1832
     ));
-    assert!(approx(contrast_ratio(p.text_muted, p.accent_fill), 1.8363));
+    assert!(approx(contrast_ratio(p.text_muted, p.accent_fill), 1.9766));
     assert!(approx(
         contrast_ratio(p.accent_border, p.accent_fill),
         1.6098
     ));
     assert!(approx(
         contrast_ratio(p.status_warning, p.accent_fill),
-        1.6547
+        2.5209
     ));
     assert!(approx(
         contrast_ratio(p.status_warning, p.surface_raised),
-        6.4474
+        9.5704
     ));
     assert!(approx(contrast_ratio(p.text_strong, p.accent_fill), 4.8020));
 }
@@ -601,11 +601,11 @@ fn the_disabled_label_lands_inside_the_legibility_band_on_every_pane_surface() {
     }
     assert!(approx(
         contrast_ratio(p.text_disabled, p.surface_base),
-        5.9165
+        5.8149
     ));
     assert!(approx(
         contrast_ratio(p.text_disabled, p.surface_active),
-        4.2510
+        4.0940
     ));
 }
 

@@ -43,7 +43,7 @@ demo.atoms.radio.label-2 [text] | 264.78 448.00 65.06 24.00 | 264.78 448.00 65.0
 demo.atoms.range.live.lower [focusable] | 150.00 1916.00 24.00 24.00 | -
 demo.atoms.range.live.upper [focusable] | 288.00 1916.00 24.00 24.00 | -
 demo.atoms.rating.live [focusable] | 16.00 1760.00 136.00 24.00 | -
-demo.atoms.segmented [focusable] | 16.00 704.00 249.49 32.00 | 16.00 704.00 249.49 32.00
+demo.atoms.segmented [focusable] | 16.00 704.00 183.49 32.00 | 16.00 704.00 183.49 32.00
 demo.atoms.split.control [focusable] | 16.00 812.00 135.26 32.00 | 16.00 812.00 135.26 32.00
 demo.atoms.switch.busy [focusable] | 16.00 576.00 128.26 24.00 | 16.00 576.00 128.26 24.00
 demo.atoms.switch.busy [container] | 16.00 578.00 36.00 20.00 | 16.00 578.00 36.00 20.00
@@ -83,8 +83,8 @@ demo.section.date-picker [container] | 0.00 2108.00 600.00 132.00 | -
 demo.section.date-picker.caption [container] | 16.00 2124.00 81.95 24.00 | -
 demo.section.hyperlink [container] | 0.00 872.00 600.00 144.00 | 0.00 872.00 600.00 28.00
 demo.section.hyperlink.caption [container] | 16.00 888.00 69.92 24.00 | 16.00 888.00 69.92 12.00
-demo.section.number-box-resolver-uif-atom-011 [container] | 0.00 5256.00 600.00 510.00 | -
-demo.section.number-box-resolver-uif-atom-011.caption [container] | 16.00 5272.00 263.92 24.00 | -
+demo.section.number-box-resolver-uif-atom-005 [container] | 0.00 5256.00 600.00 510.00 | -
+demo.section.number-box-resolver-uif-atom-005.caption [container] | 16.00 5272.00 267.63 24.00 | -
 demo.section.password [container] | 0.00 1280.00 600.00 132.00 | -
 demo.section.password.caption [container] | 16.00 1296.00 67.71 24.00 | -
 demo.section.progress-resolver-uif-atom-009 [container] | 0.00 4298.00 600.00 424.00 | -
@@ -99,8 +99,8 @@ demo.section.search-box [container] | 0.00 1604.00 600.00 96.00 | -
 demo.section.search-box.caption [container] | 16.00 1620.00 79.41 24.00 | -
 demo.section.segmented [container] | 0.00 656.00 600.00 96.00 | 0.00 656.00 600.00 96.00
 demo.section.segmented.caption [container] | 16.00 672.00 81.39 24.00 | 16.00 672.00 81.39 24.00
-demo.section.slider-resolver-uif-atom-010 [container] | 0.00 4734.00 600.00 510.00 | -
-demo.section.slider-resolver-uif-atom-010.caption [container] | 16.00 4750.00 219.47 24.00 | -
+demo.section.slider-resolver-uif-atom-005 [container] | 0.00 4734.00 600.00 510.00 | -
+demo.section.slider-resolver-uif-atom-005.caption [container] | 16.00 4750.00 220.96 24.00 | -
 demo.section.split-button [container] | 0.00 764.00 600.00 96.00 | 0.00 764.00 600.00 96.00
 demo.section.split-button.caption [container] | 16.00 780.00 86.29 24.00 | 16.00 780.00 86.29 24.00
 demo.section.text-input [container] | 0.00 1028.00 600.00 240.00 | -

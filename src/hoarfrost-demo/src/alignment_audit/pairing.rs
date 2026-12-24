@@ -78,7 +78,7 @@ pub const MAX_BELOW_GAP: f32 = space::MD;
 /// reader would call a labelled field.
 ///
 /// The cost of the bound is coverage, and it is worth naming: the demo's
-/// real form (`demo.section.settings-rows-uif-comp-017`) separates each
+/// real form (`demo.section.settings-rows-uif-comp-001`) separates each
 /// title/subtitle block from its toggle by ~380px of `Fill`, so those
 /// rows arrive here as orphans rather than pairs. Read off raw geometry
 /// they are exact — row 1's label block spans `y = 3908..3944`

@@ -272,8 +272,8 @@ fn the_secondary_seam_is_border_strong_and_legible() {
     );
     let ratio = number(&cell, "divider.contrast-on-fill").expect("a divider ratio");
     assert!(
-        (ratio - 4.2379).abs() < 0.001,
-        "the Secondary seam must report 4.2379:1 on surface.raised, got {ratio:.4}"
+        (ratio - 4.4921).abs() < 0.001,
+        "the Secondary seam must report 4.4921:1 on surface.raised, got {ratio:.4}"
     );
 }
 

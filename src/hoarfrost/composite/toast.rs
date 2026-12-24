@@ -97,12 +97,8 @@ use crate::surface::zorder::{DeclineReason, UnwindAnswer};
 use crate::token::space;
 use iced::Rectangle;
 
-/// The toast's width — §3B.2's `360px` (`size.toast.width`).
-///
-/// A registered Surface Geometry Constant: §2.3 has no `size.toast.width`
-/// rung for the spec to have named, so the figure is carried here against
-/// its §-reference rather than passed off as a token read.
-pub const WIDTH: f32 = 360.0;
+/// The toast's width — `size::TOAST_WIDTH` (§3B.2's `360px`).
+pub const WIDTH: f32 = crate::token::size::TOAST_WIDTH;
 
 /// The anchor's inset from the viewport's right edge — `space.lg`
 /// (§3B.2's `16px`).

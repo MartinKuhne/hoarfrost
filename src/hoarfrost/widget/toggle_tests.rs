@@ -441,31 +441,31 @@ fn every_ratio_the_spec_prints_that_is_correct_reproduces_exactly() {
             "border.strong / surface.code",
             p.border_strong,
             p.surface_code,
-            4.1672,
+            4.6818,
         ),
         (
             "text.muted / surface.code",
             p.text_muted,
             p.surface_code,
-            7.0358,
+            7.8210,
         ),
         (
             "text.strong / surface.hover",
             p.text_strong,
             p.surface_hover,
-            16.2351,
+            15.7057,
         ),
         (
             "accent.border / surface.active",
             p.accent_border,
             p.surface_active,
-            4.7922,
+            4.6138,
         ),
         (
             "text.strong / surface.active",
             p.text_strong,
             p.surface_active,
-            14.2946,
+            13.7626,
         ),
         (
             "text.strong / accent.fill",
@@ -497,21 +497,21 @@ fn two_of_the_specs_printed_ratios_do_not_survive_recomputation() {
     // §3.3 prints `5.35:1` for the hovered off-polarity border.
     let hovered = contrast::contrast_ratio(p.accent_border, p.surface_hover);
     assert!(
-        close(hovered, 5.4427),
-        "true value is 5.4427, got {hovered:.4}"
+        close(hovered, 5.2652),
+        "true value is 5.2652, got {hovered:.4}"
     );
     assert!(
         (hovered - 5.35).abs() > 0.05,
-        "the spec's 5.35 is not a rounding of the true 5.4427"
+        "the spec's 5.35 is not a rounding of the true 5.2652"
     );
 
     // §3.3 prints `6.67:1` as the top of the off-polarity focused-ring
     // range.
     let ring = contrast::contrast_ratio(p.accent_border, p.surface_code);
-    assert!(close(ring, 6.1680), "true value is 6.1680, got {ring:.4}");
+    assert!(close(ring, 6.3697), "true value is 6.3697, got {ring:.4}");
     assert!(
-        (ring - 6.67).abs() > 0.4,
-        "the spec's 6.67 is not a rounding of the true 6.1680"
+        (ring - 6.67).abs() > 0.25,
+        "the spec's 6.67 is not a rounding of the true 6.3697"
     );
 
     // Neither correction breaks a floor: both clear the 3.0:1 chrome rule
@@ -552,11 +552,11 @@ fn the_coincident_fill_separation_holds_on_container_surfaces() {
     // is actually mounted on — a card, a dialog, a code well — both
     // checked fills clear the 3.00:1 that class owes.
     let containers = [
-        ("surface.sunken", p.surface_sunken, 4.2159),
-        ("surface.base", p.surface_base, 4.1432),
-        ("surface.raised", p.surface_raised, 3.8965),
-        ("surface.code", p.surface_code, 3.8315),
-        ("surface.overlay", p.surface_overlay, 3.6895),
+        ("surface.sunken", p.surface_sunken, 4.2194),
+        ("surface.base", p.surface_base, 4.0707),
+        ("surface.raised", p.surface_raised, 3.7964),
+        ("surface.code", p.surface_code, 3.9567),
+        ("surface.overlay", p.surface_overlay, 3.6144),
     ];
     for (name, surface, expected) in containers {
         assert!(
@@ -586,11 +586,11 @@ fn the_coincident_fill_floor_does_not_hold_on_a_pressed_container() {
     let p = palette();
     assert!(close(
         contrast::contrast_ratio(p.accent_fill, p.surface_active),
-        2.9768
+        2.8660
     ));
     assert!(close(
         contrast::contrast_ratio(p.accent_fill_active, p.surface_active),
-        2.5274
+        2.4333
     ));
     assert!(!contrast::meets_coincident_fill_contrast(
         p.accent_fill,

@@ -517,7 +517,7 @@ fn the_sort_indicator_reads_on_the_header_band() {
         ),
         "accent.text on surface.raised measures {measured}"
     );
-    assert!(approx(measured, 10.0215));
+    assert!(approx(measured, 8.0610));
 }
 
 #[test]
@@ -531,7 +531,7 @@ fn the_header_border_reads_on_its_own_band() {
         ),
         "border.strong on surface.raised measures {measured}"
     );
-    assert!(approx(measured, 4.2379));
+    assert!(approx(measured, 4.4921));
 }
 
 // ---------------------------------------------------------------------------

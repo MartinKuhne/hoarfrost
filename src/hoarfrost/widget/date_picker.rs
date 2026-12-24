@@ -138,8 +138,8 @@ pub const GRID_ROWS: usize = 6;
 /// Flyout card border radius — `shape::RADIUS_CARD` (6px) (§3.10, `UIF-ATOM-010`).
 pub const RADIUS: f32 = shape::RADIUS_CARD;
 
-/// Flyout card internal padding — `space::MD` (12px) (§3.10, `UIF-ATOM-010`).
-pub const FLYOUT_PADDING: f32 = space::MD;
+/// Flyout card internal padding — `space::LG` (16px, `7 × 32 + 2 × 16 = 256px` exact fit, §3.10, `UIF-ATOM-010`).
+pub const FLYOUT_PADDING: f32 = space::LG;
 
 /// Calculate the total fixed height of the calendar flyout card (§3.10, `UIF-ATOM-010`, `UIF-PRIN-003`).
 #[must_use]

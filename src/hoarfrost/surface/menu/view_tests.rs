@@ -667,8 +667,8 @@ fn test_trap_1_destructive_hover_uses_the_fill_not_the_text_red() {
     );
     // The pairing G-11 records, pinned so a token move is noticed.
     assert!(
-        (contrast_ratio(p.text_strong, p.status_danger_text) - 3.0271).abs() < 1e-3,
-        "text.strong on status.danger.text drifted off the 3.0271 G-11 pairing"
+        (contrast_ratio(p.text_strong, p.status_danger_text) - 2.9266).abs() < 1e-3,
+        "text.strong on status.danger.text drifted off the 2.9266 G-11 pairing"
     );
     assert!(
         (contrast_ratio(p.text_strong, p.status_danger_fill) - 5.1270).abs() < 1e-3,
@@ -861,9 +861,9 @@ fn test_trap_5_the_keyboard_outline_on_a_normal_row_keeps_its_headroom() {
     assert_eq!(outline.color, p.accent_border);
     assert_eq!(outline.placement, FocusPlacement::Inset);
     assert!(
-        measured >= 5.4427 - 1e-3,
+        measured >= 5.2652 - 1e-3,
         "the keyboard outline on surface.hover has only {:.4} of headroom over \
-         the 3.0 floor; it measured {}, expected 5.4427",
+         the 3.0 floor; it measured {}, expected 5.2652",
         measured - MIN_CHROME_CONTRAST,
         measured
     );
@@ -871,8 +871,8 @@ fn test_trap_5_the_keyboard_outline_on_a_normal_row_keeps_its_headroom() {
     // 5.4427, and the solver is the authority: the spec's column is a
     // rounded restatement of the same pairing, not a different one.
     assert!(
-        (measured - 5.4427).abs() < 1e-3,
-        "the normal focused row's outline drifted off the 5.4427 the solver \
+        (measured - 5.2652).abs() < 1e-3,
+        "the normal focused row's outline drifted off the 5.2652 the solver \
          produces (the spec prints 5.35)"
     );
 }
@@ -890,13 +890,13 @@ fn test_trap_6_the_row_lift_delta_is_measured_and_recorded() {
     assert_eq!(hover.background, p.surface_hover);
     let delta = (contrast_ratio(p.surface_hover, card_surface()) - 1.0).abs();
     assert!(
-        (delta - 0.0913).abs() < 1e-3,
-        "surface.hover over surface.overlay drifted off the 1.0913 measured on \
-         the revised palette"
+        (delta - 0.1051).abs() < 1e-3,
+        "surface.hover over surface.overlay drifted off the 1.1051 measured on \
+         the revised palette, got {delta:.4}"
     );
     assert!(
-        (contrast_ratio(p.status_danger_fill, p.surface_hover) - 3.1666).abs() < 1e-3,
-        "danger_fill over surface.hover drifted off the 3.1666 measured on the \
+        (contrast_ratio(p.status_danger_fill, p.surface_hover) - 3.0633).abs() < 1e-3,
+        "danger_fill over surface.hover drifted off the 3.0633 measured on the \
          revised palette"
     );
 }
@@ -1178,8 +1178,8 @@ fn test_only_a_heading_gets_vertical_padding() {
 }
 
 #[test]
-fn test_the_row_shape_is_the_widget_radius_token() {
-    assert_eq!(ROW_RADIUS, shape::RADIUS_WIDGET);
+fn test_the_row_shape_is_the_xs_radius_token() {
+    assert_eq!(ROW_RADIUS, shape::RADIUS_XS);
 }
 
 #[test]
@@ -2090,10 +2090,10 @@ use crate::test_helpers::{Candidate, KIND_FOCUSABLE, KIND_TEXT};
 /// own grid functions rather than written down.
 fn expected_leading_box(row: &Row) -> Rectangle {
     let height = row_height(row);
-    let content = (height - row_padding_y(row) * 2.0).max(NO_SPACE);
+    let _content = (height - row_padding_y(row) * 2.0).max(NO_SPACE);
 
     Rectangle::new(
-        Point::new(ROW_PADDING_X, centre_y(height, content)),
+        Point::new(ROW_PADDING_X, centre_y(height, LEADING_SLOT)),
         Size::new(LEADING_SLOT, LEADING_SLOT),
     )
 }

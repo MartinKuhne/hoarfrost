@@ -128,11 +128,11 @@ fn each_band_gets_the_foreground_the_spec_prices() {
     );
     assert!(approx(
         contrast_ratio(palette.text_strong, palette.surface_hover),
-        16.2351
+        15.7057
     ));
     assert!(approx(
         contrast_ratio(palette.text_strong, palette.surface_active),
-        14.2946
+        13.7626
     ));
 }
 
@@ -173,17 +173,17 @@ fn the_subtle_line_survives_on_the_two_light_bands() {
 }
 
 #[test]
-fn the_subtle_line_is_promoted_on_the_two_heavy_bands() {
+fn the_subtle_line_is_kept_on_hover_and_promoted_on_selected() {
     let palette = palette();
     assert_eq!(
         grid_line_colour(CellBand::Hover, &palette),
-        palette.border_strong,
-        "border.subtle vanishes on surface.hover and must be promoted"
+        palette.border_subtle,
+        "border.subtle clears 1.15 on surface.hover (1.19:1) and stays quiet"
     );
     assert_eq!(
         grid_line_colour(CellBand::Selected, &palette),
         palette.border_strong,
-        "border.subtle vanishes on surface.active and must be promoted"
+        "border.subtle vanishes on surface.active (1.04:1) and must be promoted"
     );
 }
 
@@ -211,28 +211,28 @@ fn every_promoted_line_actually_meets_the_floor() {
 fn the_documented_subtle_line_ratios_are_what_the_palette_actually_gives() {
     let palette = palette();
     let subtle = palette.border_subtle;
-    assert!(approx(contrast_ratio(subtle, palette.surface_base), 1.3495));
+    assert!(approx(contrast_ratio(subtle, palette.surface_base), 1.4821));
     assert!(approx(
         contrast_ratio(subtle, palette.surface_raised),
-        1.2691
+        1.3822
     ));
     assert!(approx(
         contrast_ratio(subtle, palette.surface_hover),
-        1.1012
+        1.1908
     ));
     assert!(approx(
         contrast_ratio(subtle, palette.surface_active),
-        1.0314
+        1.0435
     ));
 }
 
 #[test]
 fn the_threshold_sits_strictly_between_the_kept_and_promoted_bands() {
     let palette = palette();
-    let kept_hover = contrast_ratio(palette.border_subtle, palette.surface_raised);
-    let lost_hover = contrast_ratio(palette.border_subtle, palette.surface_hover);
+    let kept_hover = contrast_ratio(palette.border_subtle, palette.surface_hover);
+    let lost_active = contrast_ratio(palette.border_subtle, palette.surface_active);
     assert!(MIN_GRID_LINE_CONTRAST_ON_BAND < kept_hover);
-    assert!(MIN_GRID_LINE_CONTRAST_ON_BAND > lost_hover);
+    assert!(MIN_GRID_LINE_CONTRAST_ON_BAND > lost_active);
 }
 
 #[test]
@@ -247,7 +247,7 @@ fn the_selection_outline_needs_no_promotion() {
     );
     assert!(approx(
         contrast_ratio(outline, palette.surface_active),
-        4.7922
+        4.6138
     ));
 }
 

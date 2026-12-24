@@ -59,8 +59,8 @@ fn test_diff_hunk_and_model_creation() {
 
 #[test]
 fn test_geometry_constants_conform_to_spec() {
-    assert_eq!(HEADER_HEIGHT, size::CONTROL_SM);
-    assert_eq!(HEADER_HEIGHT, 28.0);
+    assert_eq!(HEADER_HEIGHT, size::CONTROL_LG);
+    assert_eq!(HEADER_HEIGHT, 36.0);
 
     assert_eq!(GUTTER_WIDTH, 40.0);
     assert_eq!(INDICATOR_BAR_WIDTH, shape::BORDER_FOCUS);
@@ -75,8 +75,8 @@ fn test_geometry_constants_conform_to_spec() {
     assert_eq!(DIVIDER_WIDTH, shape::BORDER_HAIRLINE);
     assert_eq!(DIVIDER_WIDTH, 1.0);
 
-    assert_eq!(BUTTON_HEIGHT, size::HIT_TARGET_MIN);
-    assert_eq!(BUTTON_HEIGHT, 24.0);
+    assert_eq!(BUTTON_HEIGHT, size::CONTROL_SM);
+    assert_eq!(BUTTON_HEIGHT, 28.0);
 
     assert_eq!(GLYPH_ADDED, "+");
     assert_eq!(GLYPH_DELETED, "-");
@@ -92,17 +92,17 @@ fn test_contrast_and_color_pairings_for_redundant_cues() {
     // Added: '+' glyph, 2px status.success bar, text.strong foreground
     assert_eq!(GLYPH_ADDED, "+");
     assert_eq!(INDICATOR_BAR_WIDTH, 2.0);
-    assert_eq!(palette.status_success, Color::from_rgb8(100, 255, 100));
+    assert_eq!(palette.status_success, Color::from_rgb8(82, 224, 138));
     assert_eq!(palette.text_strong, Color::from_rgb8(255, 255, 255));
 
     // Deleted: '-' glyph, 2px status.danger.text bar, text.primary foreground
     assert_eq!(GLYPH_DELETED, "-");
-    assert_eq!(palette.status_danger_text, Color::from_rgb8(255, 92, 92));
-    assert_eq!(palette.text_primary, Color::from_rgb8(210, 210, 210));
+    assert_eq!(palette.status_danger_text, Color::from_rgb8(255, 98, 98));
+    assert_eq!(palette.text_primary, Color::from_rgb8(214, 216, 222));
 
     // Context: ' ' glyph, text.muted foreground
     assert_eq!(GLYPH_CONTEXT, " ");
-    assert_eq!(palette.text_muted, Color::from_rgb8(160, 160, 160));
+    assert_eq!(palette.text_muted, Color::from_rgb8(164, 166, 174));
 }
 
 #[test]

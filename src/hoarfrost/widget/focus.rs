@@ -252,6 +252,15 @@ pub fn resolve_ring_color_for_background(background: Color, palette: &Palette) -
 /// The two placements are not stylistic variants of one another; they are
 /// answers to two different failure modes, which is why the placement is
 /// data rather than a caller-supplied number.
+/// Offset between a control's outer border and its outer focus ring (`0px`, §3.0.2).
+pub const OUTER_RING_OFFSET: f32 = 0.0;
+
+/// Total outward extent of the outer keyboard focus ring (`2px`, §3.0.2).
+///
+/// Bands hosting focusable controls provide at least this much vertical
+/// clearance or use [`FocusPlacement::Inset`].
+pub const OUTER_RING_EXTENT: f32 = shape::BORDER_FOCUS + OUTER_RING_OFFSET;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FocusPlacement {
     /// `2px` *outside* the control's border — buttons and inputs.

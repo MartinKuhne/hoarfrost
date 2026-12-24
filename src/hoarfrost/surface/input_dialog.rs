@@ -164,6 +164,16 @@ pub const CARD_WIDTH: f32 = 320.0;
 pub const CARD_PADDING: f32 = space::LG;
 
 /// §4.5.1 — the gap between every pair of adjacent rows (`space.sm`).
+/// Gap between header title and body context — `space::MD` (12px, §2.1 proximity scale).
+pub const GAP_HEADER_TO_BODY: f32 = space::MD;
+
+/// Intra-field gap between context, input control, and validation slot — `space::XS` (4px, §2.1).
+pub const GAP_INTRA_FIELD: f32 = space::XS;
+
+/// Structural gap between validation slot and footer actions — `space::LG` (16px, §2.1).
+pub const GAP_BODY_TO_FOOTER: f32 = space::LG;
+
+/// §4.5.1 — standard horizontal gap between footer buttons (`space.sm`, 8px).
 pub const ROW_GAP: f32 = space::SM;
 
 /// §4.5.1 — the title row is `24px`, which is the line height of
@@ -184,14 +194,10 @@ pub const FOLDER_ROW_HEIGHT: f32 = size::CONTROL_SM;
 /// scrolls inside the card.
 pub const FOLDER_LIST_MAX_HEIGHT: f32 = 200.0;
 
-/// §4.5.1 / `UIF-INP-003` — the validation message slot is `20px` and
+/// §4.5.1 / `UIF-INP-003` — the validation message slot is `16px`
+/// (`type.caption.line_height`, unified with `FormField` §3B.1) and
 /// **permanently reserved**.
-///
-/// The slot's text is `type.caption`, but the reserved height is the
-/// `20px` §4.5.1 states, which is [`typography::BODY`]’s line height.
-/// Reading the reservation from a token rather than a literal keeps the
-/// zero-shift invariant traceable to the same scale everything else is.
-pub const VALIDATION_SLOT_HEIGHT: f32 = typography::BODY.line_height;
+pub const VALIDATION_SLOT_HEIGHT: f32 = typography::CAPTION.line_height;
 
 /// §4.5.1 — the footer action row is `32px` (`size.control.md`).
 pub const FOOTER_HEIGHT: f32 = size::CONTROL_MD;
@@ -637,7 +643,9 @@ impl InputLayout {
             + CONTEXT_ROW_HEIGHT
             + VALIDATION_SLOT_HEIGHT
             + FOOTER_HEIGHT
-            + 4.0 * ROW_GAP
+            + GAP_HEADER_TO_BODY
+            + 2.0 * GAP_INTRA_FIELD
+            + GAP_BODY_TO_FOOTER
             + 2.0 * CARD_PADDING;
         fixed + control.row_height()
     }
@@ -666,16 +674,16 @@ impl InputLayout {
         let top = card.y + pad;
         let title = row(top, TITLE_ROW_HEIGHT);
 
-        let below_title = top + TITLE_ROW_HEIGHT + ROW_GAP;
+        let below_title = top + TITLE_ROW_HEIGHT + GAP_HEADER_TO_BODY;
         let context = row(below_title, CONTEXT_ROW_HEIGHT);
 
-        let below_context = below_title + CONTEXT_ROW_HEIGHT + ROW_GAP;
+        let below_context = below_title + CONTEXT_ROW_HEIGHT + GAP_INTRA_FIELD;
         let region = row(below_context, control.row_height());
 
-        let below_control = below_context + control.row_height() + ROW_GAP;
+        let below_control = below_context + control.row_height() + GAP_INTRA_FIELD;
         let validation = row(below_control, VALIDATION_SLOT_HEIGHT);
 
-        let below_validation = below_control + VALIDATION_SLOT_HEIGHT + ROW_GAP;
+        let below_validation = below_control + VALIDATION_SLOT_HEIGHT + GAP_BODY_TO_FOOTER;
         let footer = row(below_validation, FOOTER_HEIGHT);
 
         let (cancel, ok) = footer_buttons(footer, buttons);

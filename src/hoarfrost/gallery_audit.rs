@@ -89,8 +89,8 @@ pub fn all_surfaces() -> [(&'static str, Color); 7] {
     [
         ("surface.sunken", palette.surface_sunken),
         ("surface.base", palette.surface_base),
-        ("surface.raised", palette.surface_raised),
         ("surface.code", palette.surface_code),
+        ("surface.raised", palette.surface_raised),
         ("surface.overlay", palette.surface_overlay),
         ("surface.hover", palette.surface_hover),
         ("surface.active", palette.surface_active),

@@ -195,18 +195,9 @@ pub const SPINNER_SM: f32 = 14.0;
 /// [`SLIDER_TRACK_HEIGHT`].
 pub const SPINNER_MD: f32 = 20.0;
 
-/// Count badge height — §3.8's `18px h` pill.
-///
-/// A separate rung from [`SPINNER_SM`] even though both are small-circle
-/// sized, because they answer different requirements: one is a control's
-/// busy glyph, the other is a count's container. Binding them together
-/// would let a change to the spinner silently resize a badge.
-///
-/// The `18.0` is the *whole* pill height. The `12px` label §3.8 puts
-/// inside it is what makes the pill read as a badge rather than as a
-/// `12`-pixel box with padding, so the height is not derived from the
-/// type rung — it is the number the spec prints.
-pub const BADGE_COUNT_HEIGHT: f32 = 18.0;
+/// Count badge height — §3.8's `20px` base-4 pill (`2px` vertical cushion
+/// around `16px` `type.caption` line height).
+pub const BADGE_COUNT_HEIGHT: f32 = 20.0;
 
 /// Status chip height — §3.8's `24px h` pill.
 ///
@@ -231,6 +222,37 @@ pub const AVATAR_MD: f32 = 32.0;
 
 /// `size.avatar.lg` — large avatar diameter: `36 × 36px` (`UIF-ATOM-013`, §3.13).
 pub const AVATAR_LG: f32 = 36.0;
+
+// ---------------------------------------------------------------------------
+//  Composite surface size tokens (§2.2, `UIF-TOK-002`)
+// ---------------------------------------------------------------------------
+
+/// `size.nav_rail.compact` — collapsed vertical `NavigationRail` width (`48px`).
+pub const NAV_RAIL_COMPACT: f32 = 48.0;
+
+/// `size.nav_rail.expanded` — expanded `NavigationView` drawer default width (`220px`).
+pub const NAV_RAIL_EXPANDED: f32 = 220.0;
+
+/// `size.calendar.cell` — individual day cell size inside `CalendarView` / `DatePicker` (`32px`).
+pub const CALENDAR_CELL: f32 = 32.0;
+
+/// `size.color.well` width — 2D saturation-value (`SV`) canvas width (`216px`, exact inner fit for `240px` flyout with `12px` padding).
+pub const COLOR_WELL_WIDTH: f32 = 216.0;
+
+/// `size.color.well` height — 2D saturation-value (`SV`) canvas height (`144px`, `3:2` base-4 aspect ratio).
+pub const COLOR_WELL_HEIGHT: f32 = 144.0;
+
+/// `size.palette.card` width — default floating `CommandPalette` card width (`560px`).
+pub const PALETTE_CARD_WIDTH: f32 = 560.0;
+
+/// `size.palette.card` height — default floating `CommandPalette` card height (`380px`).
+pub const PALETTE_CARD_HEIGHT: f32 = 380.0;
+
+/// `size.sheet.default` — default `SideSheet` inspector width (`360px`).
+pub const SHEET_DEFAULT_WIDTH: f32 = 360.0;
+
+/// `size.toast.width` — floating `Toast` / `SnackBar` notification card width (`360px`).
+pub const TOAST_WIDTH: f32 = 360.0;
 
 #[cfg(test)]
 #[path = "size_tests.rs"]
