@@ -374,13 +374,11 @@ pub fn check_row_density<'a>(
 
 #[cfg(feature = "overflow-toolbar")]
 /// The rung an [`OverflowToolbar`](crate::composite::overflow_toolbar)
-/// strip declares, read from its own `STRIP_HEIGHT` rather than restated.
-///
-/// `None` means the strip's height is no longer on the density ladder —
-/// a change a caller must hear about rather than have assumed away.
+/// declares for its inline items, read from `ITEM_HEIGHT` (`28px -> Compact`)
+/// rather than the outer `36px` bar strip height.
 #[must_use]
 pub fn overflow_toolbar_declared_density() -> Option<ControlDensity> {
-    ControlDensity::from_height(crate::composite::overflow_toolbar::STRIP_HEIGHT)
+    ControlDensity::from_height(crate::composite::overflow_toolbar::ITEM_HEIGHT)
 }
 
 #[cfg(feature = "form-field")]

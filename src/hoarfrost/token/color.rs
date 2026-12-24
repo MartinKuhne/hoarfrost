@@ -20,9 +20,8 @@
 //!
 //! # The polarity split
 //!
-//! Values are transcribed from `spec.md` §2.5 as
-//! revised on 2026-10-22, and that transcription is authoritative. The
-//! revision re-baselines the vocabulary around a **polarity split**: a
+//! Values are transcribed from `spec.md` §2.5. The
+//! palette is built around a **polarity split**: a
 //! chromatic signal is no longer one token every context reuses, but a
 //! set of role-scoped tokens — the colour you fill *with*, the colour
 //! you press *to*, and the colour you stroke *with*.
@@ -40,40 +39,26 @@
 //! background under a press).
 //!
 //! That shape is not new to this crate — it is what two ledger decisions
-//! argued for, and the revised spec has now adopted both outright:
+//! argued for, and the spec adopts both outright:
 //!
 //! * **D-5** (gap **G-8**) split `status.danger` into a text red and a
 //!   background red because the two roles demand opposite luminance and
-//!   no single value can serve them. §2.5 now prints the split as
+//!   no single value can serve them. §2.5 prints the split as
 //!   structure rather than leaving it a crate-local addition, and goes
 //!   further: the pressed step this crate had to synthesise as
 //!   "`status.danger_fill` at 85% opacity" is its own
 //!   `status.danger.fill_active`.
 //! * **D-6** (gap **G-9**) made the focus ring adaptive because a fixed
-//!   accent ring vanished on a saturated fill. §3.0.2 now states that
+//!   accent ring vanished on a saturated fill. §3.0.2 states that
 //!   rule directly — resolve to `accent.border`, fall back to
 //!   `text.strong` — and, crucially, gives it a token to resolve *from*.
-//!   Before the split there was no `accent.border` to try; the ring had
-//!   to fall back from the fill token itself.
 //!
-//! The five pairings that decision **A** of the **G-7** ledger retuned
-//! are no longer deviations either. The revised §2.5 prints the values
-//! that clear the rules, so **every token in this module is the spec's
-//! number verbatim** — there is no crate-local value left to reconcile.
-//!
-//! # One printed luminance is wrong, and it is recorded here
-//!
-//! §2.5 gives `color.status.danger.fill_active` a relative luminance of
-//! `0.1309`. Recomputed from that row's own printed `RGB(202, 24, 16)`
-//! through the WCAG 2.1 transfer function the true figure is `0.1325`.
-//! The colour is right and the printed `L` is not; the gap is recorded
-//! against **G-5**, whose standing finding is that §2.5's numeric
-//! columns were hand-collected. Two of that row's contrast columns
-//! inherit the error and are likewise off: `vs surface.base` prints
-//! `3.43` where the colour measures `3.4575`, and `vs surface.active`
-//! prints `2.46` against a measured `2.4842`. Per **G-5** the values
-//! `token/contrast.rs` computes are authoritative and nothing in this
-//! crate transcribes the printed figures.
+//! The cool-slate neutral ladder keeps `surface.code` between
+//! `surface.base` and `surface.raised`, adds [`border_muted`](Palette::border_muted)
+//! between `border.subtle` and `border.strong`, harmonizes `accent.text`
+//! and `status.success` / `status.warning`, adds four low-luminance
+//! `tint.*` tokens for diff lines and severity banners, and carries
+//! [`shadow`](Palette::shadow) for tokenized elevation shadows.
 //!
 //! What this module deliberately does *not* do is arithmetic on
 //! contrast. The luminance and WCAG-ratio figures the spec's table
@@ -100,7 +85,7 @@ use iced::Color;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
     /// `color.surface.base` — root window canvas and primary
-    /// document/tree pane background. `RGB(9, 9, 11)`.
+    /// document/tree pane background. `RGB(11, 12, 16)`.
     ///
     /// The zero of the elevation scale: every other surface is stated as
     /// lightness *relative to base*, so moving this token moves the whole
@@ -108,30 +93,29 @@ pub struct Palette {
     pub surface_base: Color,
 
     /// `color.surface.sunken` — deep input wells and scrollable log/code
-    /// viewport backgrounds. `RGB(6, 6, 8)`.
+    /// viewport backgrounds. `RGB(5, 6, 9)`.
     ///
     /// The one surface *below* base. It reads as a hole cut into whatever
     /// contains it, which is why it is reserved for content the user
     /// looks *into* rather than chrome the user looks *at*.
-    ///
-    /// It is also the darkest place a disabled placeholder can appear,
-    /// which matters to `UIF-TOK-006` rule 2: `text.disabled` measures
-    /// `6.0205:1` here, which is why that rule's ceiling was widened to
-    /// `6.05:1`. See
-    /// `test_rule_two_widened_ceiling_admits_disabled_text_on_sunken_at_6_0205`.
     pub surface_sunken: Color,
 
     /// `color.surface.raised` — navbar, bottom bar, inactive tabs and
-    /// subtle list-row hover. `RGB(18, 18, 20)`.
+    /// subtle list-row hover. `RGB(20, 21, 26)`.
     pub surface_raised: Color,
 
     /// `color.surface.code` — fenced code blocks and the resting
-    /// background of a text input. `RGB(20, 20, 22)`.
+    /// background of a text input. `RGB(15, 16, 21)`.
+    ///
+    /// Positioned between [`surface_base`](Palette::surface_base) and
+    /// [`surface_raised`](Palette::surface_raised) so code blocks lift
+    /// subtly on `base` while resting text inputs recess inside `raised`
+    /// cards and `overlay` dialogs.
     pub surface_code: Color,
 
     /// `color.surface.overlay` — floating surfaces: menus, input
     /// dialogs, modal dialogs, movable overlays and the active tab.
-    /// `RGB(24, 24, 27)`.
+    /// `RGB(25, 26, 32)`.
     ///
     /// The highest surface a whole *card* rests on. Above it the two
     /// remaining surfaces are fills for individual controls and rows,
@@ -139,46 +123,40 @@ pub struct Palette {
     pub surface_overlay: Color,
 
     /// `color.surface.hover` — interactive control hover fill, hovered
-    /// menu item, active submenu parent. `RGB(32, 32, 36)`.
+    /// menu item, active submenu parent. `RGB(33, 35, 41)`.
     pub surface_hover: Color,
 
     /// `color.surface.active` — pressed quiet/secondary control fill and
-    /// the movable overlay title bar header. `RGB(42, 42, 46)`.
+    /// the movable overlay title bar header. `RGB(43, 45, 51)`.
     ///
-    /// The lightest surface in the set, so the gap between it and the
-    /// surface it sits on is the widest the elevation model ever gets.
-    /// The revised §2.5 pulled hover up and this down relative to the
-    /// pre-revision ladder, narrowing the `hover → active` luminance step
-    /// to `0.0088` — still strictly increasing, and still enough that a
-    /// pressed control reads as a step rather than a repaint.
+    /// The lightest surface in the set, keeping the `hover → active`
+    /// luminance step at `0.0094` (widest on the ladder).
     pub surface_active: Color,
 
     /// `color.surface.scrim` — the dimmed backdrop behind blocking
-    /// modal dialogs. `RGBA(9, 9, 11, 0.55)`.
+    /// modal dialogs. `RGBA(11, 12, 16, 0.55)`.
     ///
     /// This is [`surface_base`](Palette::surface_base) at 55% alpha, on
     /// purpose: the scrim is not a surface you paint *instead of* the
     /// canvas, it is the canvas pulled forward and dimmed so the modal
-    /// card above it reads as the only thing in front. It **composites**
-    /// over whatever is underneath rather than replacing it, so the
-    /// workspace stays visible, and the composited result depends on
-    /// what was painted below — the alpha is the rule, the resulting
-    /// colour is not a token.
+    /// card above it reads as the only thing in front.
     pub surface_scrim: Color,
 
     /// `color.border.subtle` — pane split lines, menu separators,
-    /// resting input borders and inactive tab borders. `RGB(40, 40, 40)`.
+    /// resting input borders and inactive tab borders. `RGB(46, 48, 54)`.
     ///
-    /// The resting stroke: present so structure is never implied by
-    /// alignment alone, quiet enough that it disappears once read. Under
-    /// `UIF-TOK-006` rule 3's four-class chrome model it is a
-    /// `RestingDivider`, which is why the `3.00:1` active-chrome floor
-    /// is not asserted against it.
+    /// Cool-slate resting stroke (`RestingDivider`, exempt from the
+    /// `3.00:1` active-chrome floor).
     pub border_subtle: Color,
+
+    /// `color.border.muted` — intermediate structural border rung for
+    /// quiet container perimeters between `border.subtle` and
+    /// `border.strong`. `RGB(76, 79, 84)`.
+    pub border_muted: Color,
 
     /// `color.border.strong` — floating card perimeters (modals, menus,
     /// movable overlays) and the markdown table perimeter.
-    /// `RGB(120, 120, 120)`.
+    /// `RGB(124, 126, 132)`.
     ///
     /// The stroke that says "this edge is a floating thing", which is
     /// why it is the border a detached card gets on every side.
@@ -231,14 +209,14 @@ pub struct Palette {
     pub accent_border: Color,
 
     /// `color.accent.text` — headings, active links, menu checkmarks
-    /// (`✓`) and submenu indicators (`>`). `RGB(100, 200, 255)`.
+    /// (`✓`) and submenu indicators (`>`). `RGB(147, 168, 255)`.
     ///
-    /// A text-role accent rather than a fill-role one: it is bright
-    /// enough to read as type, which the primary accent is not.
+    /// Harmonized periwinkle-indigo text-role accent matching the
+    /// `accent.fill` / `accent.border` indigo hue family.
     pub accent_text: Color,
 
     /// `color.text.primary` — default body text and resting control
-    /// labels. `RGB(210, 210, 210)`.
+    /// labels. `RGB(214, 216, 222)`.
     pub text_primary: Color,
 
     /// `color.text.strong` — emphasised text, hovered and focused control
@@ -249,66 +227,34 @@ pub struct Palette {
     /// [`accent_fill_active`](Palette::accent_fill_active),
     /// [`status_danger_fill`](Palette::status_danger_fill) and
     /// [`status_danger_fill_active`](Palette::status_danger_fill_active) —
-    /// under the `UIF-TOK-006` rule 4 foreground lock, which pins a
-    /// selected row or primary button so it can never be re-skinned into
-    /// an unreadable pairing. Across those four fills the pairing spans
-    /// `4.8020:1` to `5.7543:1`.
+    /// under the `UIF-TOK-006` rule 4 foreground lock.
     pub text_strong: Color,
 
     /// `color.text.muted` — secondary descriptions, inactive tab
     /// labels, keyboard shortcut hints and section headings.
-    /// `RGB(160, 160, 160)`.
+    /// `RGB(164, 166, 174)`.
     pub text_muted: Color,
 
     /// `color.text.disabled` — disabled button, menu and input text, and
-    /// empty placeholders. `RGB(140, 140, 140)`.
+    /// empty placeholders. `RGB(138, 140, 146)`.
     ///
-    /// The dimmest text role, and still the brightest thing on the
-    /// darkest surface: disabled means *present but inert*
-    /// (`UIF-PRIN-004`), not gone.
-    ///
-    /// `UIF-TOK-006` rule 2 exempts it from the `4.50:1` active-text
-    /// floor and holds it inside a `[4.00:1, 6.05:1]` muted-legibility
-    /// band instead, so a disabled control stays readable without
-    /// competing with the active ones. It clears that band on all seven
-    /// surfaces. `surface.sunken` is the tight fit at `6.0205:1`, which
-    /// is what the ceiling was widened for — the alternative, lightening
-    /// `sunken` enough to fall under `6.00`, would collapse the
-    /// `sunken → base` step the elevation ladder depends on. Headroom is
-    /// only `0.0295`, so a palette retune must re-check it.
+    /// Exempt from the `4.50:1` active-text floor under `UIF-TOK-006` rule 2
+    /// and held inside `[4.00:1, 6.05:1]` across all seven surfaces
+    /// (`6.0273:1` on `sunken`, `4.0940:1` on `active`).
     pub text_disabled: Color,
 
     /// `color.status.success` — completion states and positive status
-    /// chips (`✓ parallel`). `RGB(100, 255, 100)`.
+    /// chips (`✓ parallel`). `RGB(82, 224, 138)`.
     pub status_success: Color,
 
     /// `color.status.warning` — the unsaved indicator dot (`●`), warning
     /// icons (`⚠`) and the non-selected special-item tint.
-    /// `RGB(220, 130, 0)`.
+    /// `RGB(238, 178, 32)`.
     pub status_warning: Color,
 
     /// `color.status.danger.text` — validation error **text and icons**,
     /// invalid input borders, and the resting `Danger` button
-    /// label/border. `RGB(255, 92, 92)`.
-    ///
-    /// **This is the text/icon red. Reach for it when the danger is
-    /// *written* — an error message, a validation glyph, a resting
-    /// Danger label. It is not a background.** When the danger is the
-    /// surface a label sits *on*, use
-    /// [`status_danger_fill`](Palette::status_danger_fill) instead.
-    ///
-    /// It is the foreground half of the danger polarity split **D-5**
-    /// argued for, and the reason the split cannot collapse back into one
-    /// token is arithmetic rather than taste: a red bright enough to read
-    /// as body text on `surface.overlay` (`5.8528:1`) is far too bright
-    /// to carry `text.strong` on top of it — the pairing measures
-    /// `3.0271:1`, well under the `4.50:1` rule. The two roles pull
-    /// luminance in opposite directions, which is why there are three
-    /// danger tokens and not one.
-    ///
-    /// It is also one of the three *active* border tokens rule 3a judges
-    /// against the `3.00:1` chrome floor, and it clears it across the
-    /// whole ladder — worst case `4.7223:1` on `surface.active`.
+    /// label/border. `RGB(255, 98, 98)`.
     pub status_danger_text: Color,
 
     /// `color.status.danger.fill` — the destructive red used **as a
@@ -339,41 +285,33 @@ pub struct Palette {
     /// red, behind [`text_strong`](Palette::text_strong).
     /// `RGB(202, 24, 16)`.
     ///
-    /// The pressed step of the danger fill, mirroring
-    /// [`accent_fill_active`](Palette::accent_fill_active). Before the
-    /// split this crate synthesised the same step as
-    /// "`status_danger_fill` at 85% opacity"; the revised spec makes it
-    /// a real token, which is better because an opacity fill inherits
-    /// whatever is behind it and a token does not.
-    ///
-    /// Two things about this token are worth pinning:
-    ///
-    /// * Its printed luminance in §2.5 (`0.1309`) is wrong. The true
-    ///   value for `RGB(202, 24, 16)` is `0.1325`. Recorded against
-    ///   **G-5**; see this module's doc comment.
-    /// * It is the token that set the `CoincidentWithFill` floor. A
-    ///   `1px` stroke set to this same token takes its boundary contrast
-    ///   from the fill, and against `surface.overlay` that fill measures
-    ///   `3.0789:1` — the worst case in the palette, and the reason the
-    ///   floor was originally derived as `3.08:1` from a two-decimal
-    ///   rounding of the very cell it then failed. The floor now sits at
-    ///   `3.00:1`, matching `Judged`, and this pair passes with `0.0789`
-    ///   of margin. A pressed destructive row on a floating menu is a
-    ///   real, ordinary case, so the resolution had to be the threshold
-    ///   rather than the colour.
+    /// Relative luminance is `0.1325`; clears `3.0162:1` against
+    /// `surface.overlay` and `5.7543:1` under `text.strong`.
     pub status_danger_fill_active: Color,
+
+    /// `color.tint.accent` — low-luminance indigo surface tint for subtle
+    /// accent banners and active informational rows. `RGB(22, 24, 52)`.
+    pub tint_accent: Color,
+
+    /// `color.tint.success` — low-luminance emerald surface tint for added
+    /// diff lines and success banners. `RGB(16, 36, 24)`.
+    pub tint_success: Color,
+
+    /// `color.tint.warning` — low-luminance amber surface tint for warning
+    /// banners and highlighted notices. `RGB(42, 30, 12)`.
+    pub tint_warning: Color,
+
+    /// `color.tint.danger` — low-luminance crimson surface tint for deleted
+    /// diff lines and danger banners. `RGB(46, 18, 20)`.
+    pub tint_danger: Color,
+
+    /// `elevation.shadow` — base drop-shadow color for floating layers
+    /// (`Z-Band 1..3`). `RGBA(0, 0, 0, 0.45)`.
+    pub shadow: Color,
 }
 
 impl Palette {
-    /// The dark palette exactly as `UIF-TOK-005`'s revised §2.5
-    /// (2026-10-22) specifies it, including the six-token polarity split
-    /// that decision **D-5** and decision **D-6** anticipated.
-    ///
-    /// Every value here is the spec's own number. The three tokens the
-    /// earlier **G-7** retune moved — `accent.primary`, `surface.active`
-    /// and `status.danger` — have been renamed and revalued to the
-    /// figures the revised table prints, so there is no longer a
-    /// crate-local deviation to track.
+    /// The dark palette specified by `UIF-TOK-005` (§2.5).
     ///
     /// A `const fn` rather than a `static`: the palette is a value, and
     /// call sites are expected to take it by copy and read fields off it
@@ -381,29 +319,35 @@ impl Palette {
     #[must_use]
     pub const fn dark() -> Self {
         Self {
-            surface_base: Color::from_rgb8(9, 9, 11),
-            surface_sunken: Color::from_rgb8(6, 6, 8),
-            surface_raised: Color::from_rgb8(18, 18, 20),
-            surface_code: Color::from_rgb8(20, 20, 22),
-            surface_overlay: Color::from_rgb8(24, 24, 27),
-            surface_hover: Color::from_rgb8(32, 32, 36),
-            surface_active: Color::from_rgb8(42, 42, 46),
-            surface_scrim: Color::from_rgba8(9, 9, 11, 0.55),
-            border_subtle: Color::from_rgb8(40, 40, 40),
-            border_strong: Color::from_rgb8(120, 120, 120),
+            surface_base: Color::from_rgb8(11, 12, 16),
+            surface_sunken: Color::from_rgb8(5, 6, 9),
+            surface_raised: Color::from_rgb8(20, 21, 26),
+            surface_code: Color::from_rgb8(15, 16, 21),
+            surface_overlay: Color::from_rgb8(25, 26, 32),
+            surface_hover: Color::from_rgb8(33, 35, 41),
+            surface_active: Color::from_rgb8(43, 45, 51),
+            surface_scrim: Color::from_rgba8(11, 12, 16, 0.55),
+            border_subtle: Color::from_rgb8(46, 48, 54),
+            border_muted: Color::from_rgb8(76, 79, 84),
+            border_strong: Color::from_rgb8(124, 126, 132),
             accent_fill: Color::from_rgb8(93, 96, 238),
             accent_fill_active: Color::from_rgb8(82, 85, 222),
             accent_border: Color::from_rgb8(129, 140, 248),
-            accent_text: Color::from_rgb8(100, 200, 255),
-            text_primary: Color::from_rgb8(210, 210, 210),
+            accent_text: Color::from_rgb8(147, 168, 255),
+            text_primary: Color::from_rgb8(214, 216, 222),
             text_strong: Color::from_rgb8(255, 255, 255),
-            text_muted: Color::from_rgb8(160, 160, 160),
-            text_disabled: Color::from_rgb8(140, 140, 140),
-            status_success: Color::from_rgb8(100, 255, 100),
-            status_warning: Color::from_rgb8(220, 130, 0),
-            status_danger_text: Color::from_rgb8(255, 92, 92),
+            text_muted: Color::from_rgb8(164, 166, 174),
+            text_disabled: Color::from_rgb8(138, 140, 146),
+            status_success: Color::from_rgb8(82, 224, 138),
+            status_warning: Color::from_rgb8(238, 178, 32),
+            status_danger_text: Color::from_rgb8(255, 98, 98),
             status_danger_fill: Color::from_rgb8(216, 28, 20),
             status_danger_fill_active: Color::from_rgb8(202, 24, 16),
+            tint_accent: Color::from_rgb8(22, 24, 52),
+            tint_success: Color::from_rgb8(16, 36, 24),
+            tint_warning: Color::from_rgb8(42, 30, 12),
+            tint_danger: Color::from_rgb8(46, 18, 20),
+            shadow: Color::from_rgba8(0, 0, 0, 0.45),
         }
     }
 }
@@ -430,14 +374,15 @@ pub struct EditorPalette {
 
     /// `color.editor.inverted.err` — validation and save-error text.
     /// `RGB(180, 0, 0)`.
-    ///
-    /// **Note the divergence from the app:** the spec's editor error is
-    /// `RGB(180, 0, 0)`, not the `RGB(255, 0, 0)` the current
-    /// `src/app/ui/theme.rs` editor palette uses. Per **D-4** the spec
-    /// value wins here, and the darker red is the better choice on
-    /// white regardless: it clears the 4.5:1 normal-text rule at about
-    /// `7.14:1`, where pure red lands near `4.00:1` and fails it.
     pub error: Color,
+
+    /// `color.editor.inverted.placeholder` — empty-buffer placeholder hint.
+    /// `RGB(110, 110, 110)` (`5.10:1` on white).
+    pub placeholder: Color,
+
+    /// `color.editor.inverted.selection` — selected text highlight fill.
+    /// Reuses `color.accent.fill` (`RGB(93, 96, 238)`, `4.80:1` under `text.strong`).
+    pub selection: Color,
 }
 
 impl EditorPalette {
@@ -448,6 +393,8 @@ impl EditorPalette {
             background: Color::from_rgb8(255, 255, 255),
             text: Color::from_rgb8(0, 0, 0),
             error: Color::from_rgb8(180, 0, 0),
+            placeholder: Color::from_rgb8(110, 110, 110),
+            selection: Color::from_rgb8(93, 96, 238),
         }
     }
 }

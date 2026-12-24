@@ -367,19 +367,19 @@ fn each_seam_token_measures_what_the_spec_prices() {
             divider_color(ButtonVariant::Secondary, &p),
             p.surface_raised,
         ),
-        4.2379,
+        4.4921,
     );
     // …and the two tokens §3.1c explicitly rejects on the accent fill,
     // pinned so a future palette change cannot quietly re-admit them.
-    assert_ratio(contrast_ratio(p.border_strong, p.accent_fill), 1.0876);
-    assert_ratio(contrast_ratio(p.text_muted, p.accent_fill), 1.8363);
+    assert_ratio(contrast_ratio(p.border_strong, p.accent_fill), 1.1832);
+    assert_ratio(contrast_ratio(p.text_muted, p.accent_fill), 1.9766);
     assert!(
         contrast_ratio(p.border_strong, p.accent_fill) < 3.0,
         "border.strong must stay a rejected Primary seam"
     );
     // The Secondary seam stays legible across the Secondary rungs.
-    assert_ratio(contrast_ratio(p.border_strong, p.surface_base), 4.5062);
-    assert_ratio(contrast_ratio(p.border_strong, p.surface_hover), 3.6772);
+    assert_ratio(contrast_ratio(p.border_strong, p.surface_base), 4.8167);
+    assert_ratio(contrast_ratio(p.border_strong, p.surface_hover), 3.8700);
 }
 
 #[test]

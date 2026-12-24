@@ -387,7 +387,7 @@ fn a_muted_subtitle_cannot_be_read_on_the_selection_fill() {
     assert!(
         approx(
             contrast_ratio(palette.text_muted, palette.accent_fill),
-            1.8363
+            1.9766
         ),
         "this is the measurement that forces the promotion"
     );
@@ -487,7 +487,7 @@ fn a_disabled_tile_is_read_on_the_card_not_on_its_own_fill() {
 
     assert!(approx(
         contrast_ratio(dead.title_colour, palette.surface_raised),
-        5.5643
+        5.4230
     ));
 }
 
@@ -516,7 +516,7 @@ fn the_focus_outline_clears_both_postures_a_focused_tile_can_be_in() {
     assert!(approx(contrast_ratio(outline, palette.accent_fill), 4.8020));
     assert!(approx(
         contrast_ratio(outline, palette.surface_raised),
-        18.7108
+        18.2303
     ));
     assert!(contrast_ratio(outline, palette.accent_fill) >= MIN_TEXT_CONTRAST);
     assert!(contrast_ratio(outline, palette.surface_raised) >= MIN_TEXT_CONTRAST);

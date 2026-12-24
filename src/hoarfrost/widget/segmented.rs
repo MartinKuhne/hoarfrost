@@ -285,15 +285,53 @@ pub fn resolve_strip_ring(
     ))
 }
 
-/// The width one segment needs for its label.
-///
-/// The reserved check slot is charged in **unconditionally**, which is
-/// the whole of the zero-shift guarantee for this control: the width a
-/// segment gets does not depend on whether it is selected, so moving the
-/// selection moves no label (`UIF-PRIN-003`).
+/// The width one segment needs for its label, optionally reserving the
+/// leading `✓` slot (`MultiSelect` reserves it; `SingleSelect` centers
+/// symmetrically with a bottom accent bar).
+#[must_use]
+pub fn segment_width_for_mode(label_width: f32, reserve_check: bool) -> f32 {
+    let check = if reserve_check { CHECK_SLOT_WIDTH } else { 0.0 };
+    label_width.max(0.0) + check + SEGMENT_PADDING * 2.0
+}
+
+/// The width a whole strip needs for its labels in the given check-slot mode.
+#[must_use]
+pub fn strip_width_for_mode(label_widths: &[f32], reserve_check: bool) -> f32 {
+    label_widths
+        .iter()
+        .map(|width| segment_width_for_mode(*width, reserve_check))
+        .sum()
+}
+
+/// The rectangle of segment `index` inside a strip occupying `strip` for the
+/// given check-slot mode.
+#[must_use]
+pub fn segment_bounds_for_mode(
+    strip: Rectangle,
+    index: usize,
+    label_widths: &[f32],
+    reserve_check: bool,
+) -> Rectangle {
+    let offset: f32 = label_widths
+        .iter()
+        .take(index)
+        .map(|width| segment_width_for_mode(*width, reserve_check))
+        .sum();
+    let width = label_widths
+        .get(index)
+        .map(|width| segment_width_for_mode(*width, reserve_check))
+        .unwrap_or(0.0);
+
+    Rectangle::new(
+        Point::new(strip.x + offset, strip.y),
+        Size::new(width, strip.height),
+    )
+}
+
+/// The width one segment needs for its label with the reserved check slot.
 #[must_use]
 pub fn segment_width(label_width: f32) -> f32 {
-    label_width.max(0.0) + CHECK_SLOT_WIDTH + SEGMENT_PADDING * 2.0
+    segment_width_for_mode(label_width, true)
 }
 
 /// The width a whole strip needs for its labels, in display order.
@@ -584,7 +622,9 @@ where
     ) -> layout::Node {
         let model = self.model.get();
         let label_widths = measure_label_widths(&model.segments, renderer);
-        let intrinsic_width = strip_width(&label_widths);
+        let reserve_check =
+            model.mode != crate::widget::segmented_model::SelectionMode::SingleSelect;
+        let intrinsic_width = strip_width_for_mode(&label_widths, reserve_check);
         let height = model.density.height();
         let intrinsic = Size::new(intrinsic_width, height);
         let size = limits.resolve(Length::Shrink, Length::Fixed(height), intrinsic);
@@ -657,10 +697,13 @@ where
 
         let bounds = layout.bounds();
         let label_widths = measure_label_widths(&model.segments, renderer);
+        let reserve_check =
+            model.mode != crate::widget::segmented_model::SelectionMode::SingleSelect;
 
         let hovered_segment = if let Some(pos) = cursor.position_over(bounds) {
-            (0..model.segments.len())
-                .find(|&i| segment_bounds(bounds, i, &label_widths).contains(pos))
+            (0..model.segments.len()).find(|&i| {
+                segment_bounds_for_mode(bounds, i, &label_widths, reserve_check).contains(pos)
+            })
         } else {
             None
         };
@@ -755,9 +798,11 @@ where
         }
 
         let label_widths = measure_label_widths(&model.segments, renderer);
+        let single_select =
+            model.mode == crate::widget::segmented_model::SelectionMode::SingleSelect;
 
         for (i, segment) in model.segments.iter().enumerate() {
-            let seg_bounds = segment_bounds(bounds, i, &label_widths);
+            let seg_bounds = segment_bounds_for_mode(bounds, i, &label_widths, !single_select);
             let polarity = SegmentPolarity::of(model, i);
 
             let base = if !model.segment_enabled(i) {
@@ -791,54 +836,97 @@ where
                 Background::Color(seg_style.paint.background),
             );
 
-            if seg_style.shows_check {
-                let slot = check_slot(seg_bounds);
-                if let Some(icon) = VectorIcon::from_glyph(CHECK_MARK) {
-                    let icon_box = Rectangle::new(
-                        Point::new(
-                            slot.center_x() - CHECK_GLYPH / 2.0,
-                            slot.center_y() - CHECK_GLYPH / 2.0,
-                        ),
-                        Size::new(CHECK_GLYPH, CHECK_GLYPH),
-                    );
-                    vector_icon::draw_icon(renderer, icon, icon_box, seg_style.check);
-                } else {
-                    renderer.fill_text(
-                        text_core::Text {
-                            content: CHECK_MARK.to_owned(),
-                            bounds: slot.size(),
-                            size: Pixels(CHECK_GLYPH),
-                            line_height: LineHeight::Absolute(Pixels(slot.height)),
-                            font: renderer.default_font(),
-                            align_x: text_core::Alignment::Center,
-                            align_y: alignment::Vertical::Center,
-                            shaping: text_core::Shaping::Advanced,
-                            wrapping: text_core::Wrapping::None,
+            if single_select {
+                if polarity == SegmentPolarity::Selected && base != BaseState::Disabled {
+                    renderer.fill_quad(
+                        renderer::Quad {
+                            bounds: Rectangle::new(
+                                Point::new(
+                                    seg_bounds.x,
+                                    seg_bounds.y + seg_bounds.height - shape::BORDER_FOCUS,
+                                ),
+                                Size::new(seg_bounds.width, shape::BORDER_FOCUS),
+                            ),
+                            border: Border::default(),
+                            shadow: Shadow::default(),
+                            snap: SNAP_TO_PIXEL_GRID,
                         },
-                        slot.center(),
-                        seg_style.check,
-                        *viewport,
+                        Background::Color(self.palette.accent_border),
                     );
                 }
-            }
+                let lbl_bounds = Rectangle::new(
+                    Point::new(seg_bounds.x + SEGMENT_PADDING, seg_bounds.y),
+                    Size::new(
+                        (seg_bounds.width - SEGMENT_PADDING * 2.0).max(0.0),
+                        seg_bounds.height,
+                    ),
+                );
+                renderer.fill_text(
+                    text_core::Text {
+                        content: segment.label.clone(),
+                        bounds: lbl_bounds.size(),
+                        size: renderer.default_size(),
+                        line_height: LineHeight::Absolute(Pixels(lbl_bounds.height)),
+                        font: renderer.default_font(),
+                        align_x: text_core::Alignment::Center,
+                        align_y: alignment::Vertical::Center,
+                        shaping: text_core::Shaping::Advanced,
+                        wrapping: text_core::Wrapping::None,
+                    },
+                    lbl_bounds.center(),
+                    seg_style.paint.foreground,
+                    *viewport,
+                );
+            } else {
+                if seg_style.shows_check {
+                    let slot = check_slot(seg_bounds);
+                    if let Some(icon) = VectorIcon::from_glyph(CHECK_MARK) {
+                        let icon_box = Rectangle::new(
+                            Point::new(
+                                slot.center_x() - CHECK_GLYPH / 2.0,
+                                slot.center_y() - CHECK_GLYPH / 2.0,
+                            ),
+                            Size::new(CHECK_GLYPH, CHECK_GLYPH),
+                        );
+                        vector_icon::draw_icon(renderer, icon, icon_box, seg_style.check);
+                    } else {
+                        renderer.fill_text(
+                            text_core::Text {
+                                content: CHECK_MARK.to_owned(),
+                                bounds: slot.size(),
+                                size: Pixels(CHECK_GLYPH),
+                                line_height: LineHeight::Absolute(Pixels(slot.height)),
+                                font: renderer.default_font(),
+                                align_x: text_core::Alignment::Center,
+                                align_y: alignment::Vertical::Center,
+                                shaping: text_core::Shaping::Advanced,
+                                wrapping: text_core::Wrapping::None,
+                            },
+                            slot.center(),
+                            seg_style.check,
+                            *viewport,
+                        );
+                    }
+                }
 
-            let lbl_bounds = label_bounds(seg_bounds);
-            renderer.fill_text(
-                text_core::Text {
-                    content: segment.label.clone(),
-                    bounds: lbl_bounds.size(),
-                    size: renderer.default_size(),
-                    line_height: LineHeight::Absolute(Pixels(lbl_bounds.height)),
-                    font: renderer.default_font(),
-                    align_x: text_core::Alignment::Left,
-                    align_y: alignment::Vertical::Center,
-                    shaping: text_core::Shaping::Advanced,
-                    wrapping: text_core::Wrapping::None,
-                },
-                Point::new(lbl_bounds.x, lbl_bounds.center_y()),
-                seg_style.paint.foreground,
-                *viewport,
-            );
+                let lbl_bounds = label_bounds(seg_bounds);
+                renderer.fill_text(
+                    text_core::Text {
+                        content: segment.label.clone(),
+                        bounds: lbl_bounds.size(),
+                        size: renderer.default_size(),
+                        line_height: LineHeight::Absolute(Pixels(lbl_bounds.height)),
+                        font: renderer.default_font(),
+                        align_x: text_core::Alignment::Left,
+                        align_y: alignment::Vertical::Center,
+                        shaping: text_core::Shaping::Advanced,
+                        wrapping: text_core::Wrapping::None,
+                    },
+                    Point::new(lbl_bounds.x, lbl_bounds.center_y()),
+                    seg_style.paint.foreground,
+                    *viewport,
+                );
+            }
         }
 
         if state.focusable.is_focused()

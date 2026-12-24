@@ -35,6 +35,16 @@ fn test_size_values_match_spec_table() {
     assert_eq!(ICON_SM, 14.0, "size.icon.sm must be 14px");
     assert_eq!(ICON_MD, 16.0, "size.icon.md must be 16px");
     assert_eq!(ICON_LG, 20.0, "size.icon.lg must be 20px");
+    assert_eq!(BADGE_COUNT_HEIGHT, 20.0, "count pill must be 20px (base-4)");
+    assert_eq!(NAV_RAIL_COMPACT, 48.0);
+    assert_eq!(NAV_RAIL_EXPANDED, 220.0);
+    assert_eq!(CALENDAR_CELL, 32.0);
+    assert_eq!(COLOR_WELL_WIDTH, 216.0);
+    assert_eq!(COLOR_WELL_HEIGHT, 144.0);
+    assert_eq!(PALETTE_CARD_WIDTH, 560.0);
+    assert_eq!(PALETTE_CARD_HEIGHT, 380.0);
+    assert_eq!(SHEET_DEFAULT_WIDTH, 360.0);
+    assert_eq!(TOAST_WIDTH, 360.0);
 }
 
 /// The control rung table, in ascending order.

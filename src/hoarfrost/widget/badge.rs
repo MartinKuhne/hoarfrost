@@ -29,7 +29,7 @@
 //! | Kind | Box | Type | Fill / border |
 //! |---|---|---|---|
 //! | [`BadgeKind::Dot`] | `6 × 6`, `radius.pill` | none | solid mark, no stroke |
-//! | [`BadgeKind::Count`] | `18px` h, `18px` min-w, `[0, 4px]` pad | `12px` SemiBold | solid `accent.fill` / `status.danger.fill`, or subtle `surface.active` + `1px border.subtle` |
+//! | [`BadgeKind::Count`] | `20px` h, `20px` min-w, `[0, 4px]` pad | `12px` SemiBold | solid `accent.fill` / `status.danger.fill`, or subtle `surface.active` + `1px border.subtle` |
 //! | [`BadgeKind::Status`] | `24px` h, `[0, 8px]` pad | `12px` Medium | `surface.raised` / `1px` tone border |
 //!
 //! The dot carries no text and no stroke: it is the only badge whose

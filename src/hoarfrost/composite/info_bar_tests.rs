@@ -413,14 +413,14 @@ fn the_recomputed_raised_bar_ratios_match_the_module_table() {
     let p = palette();
     let raised = p.surface_raised;
     let expected = [
-        ("accent.text", p.accent_text, 10.0215_f32),
-        ("status.success", p.status_success, 14.2825),
-        ("status.warning", p.status_warning, 6.4474),
-        ("status.danger.text", p.status_danger_text, 6.1812),
-        ("text.strong", p.text_strong, 18.7108),
-        ("text.primary", p.text_primary, 12.3755),
-        ("text.muted", p.text_muted, 7.1553),
-        ("border.strong", p.border_strong, 4.2379),
+        ("accent.text", p.accent_text, 8.0610_f32),
+        ("status.success", p.status_success, 10.7542),
+        ("status.warning", p.status_warning, 9.5704),
+        ("status.danger.text", p.status_danger_text, 6.2291),
+        ("text.strong", p.text_strong, 18.2303),
+        ("text.primary", p.text_primary, 12.7928),
+        ("text.muted", p.text_muted, 7.5041),
+        ("border.strong", p.border_strong, 4.4921),
     ];
     for (name, colour, figure) in expected {
         let actual = contrast_ratio(colour, raised);
@@ -436,14 +436,14 @@ fn the_recomputed_overlay_bar_ratios_match_the_module_table() {
     let p = palette();
     let overlay = p.surface_overlay;
     let expected = [
-        ("accent.text", p.accent_text, 9.4891_f32),
-        ("status.success", p.status_success, 13.5237),
-        ("status.warning", p.status_warning, 6.1048),
-        ("status.danger.text", p.status_danger_text, 5.8528),
-        ("text.strong", p.text_strong, 17.7168),
-        ("text.primary", p.text_primary, 11.7180),
-        ("text.muted", p.text_muted, 6.7751),
-        ("border.strong", p.border_strong, 4.0128),
+        ("accent.text", p.accent_text, 7.6744_f32),
+        ("status.success", p.status_success, 10.2385),
+        ("status.warning", p.status_warning, 9.1115),
+        ("status.danger.text", p.status_danger_text, 5.9304),
+        ("text.strong", p.text_strong, 17.3561),
+        ("text.primary", p.text_primary, 12.1793),
+        ("text.muted", p.text_muted, 7.1443),
+        ("border.strong", p.border_strong, 4.2767),
     ];
     for (name, colour, figure) in expected {
         let actual = contrast_ratio(colour, overlay);

@@ -35,8 +35,8 @@ use iced::{Color, Element, Length, Rectangle, Size, Vector};
 // Surface Geometry Constants & Tokens (§3B.15, `UIF-COMP-015`)
 // ---------------------------------------------------------------------------
 
-/// Height of the hunk header bar — `size::CONTROL_SM` (28px, §3B.15, `UIF-COMP-015`).
-pub const HEADER_HEIGHT: f32 = size::CONTROL_SM;
+/// Height of the hunk header bar — `size::CONTROL_LG` (36px, §3B.15, `UIF-COMP-015`).
+pub const HEADER_HEIGHT: f32 = size::CONTROL_LG;
 
 /// Line number gutter width — 40px (§3B.15, `UIF-COMP-015`).
 pub const GUTTER_WIDTH: f32 = 40.0;
@@ -53,14 +53,14 @@ pub const BORDER_WIDTH: f32 = shape::BORDER_HAIRLINE;
 /// Center divider width separating side-by-side panes — `shape::BORDER_HAIRLINE` (1px, §3B.15).
 pub const DIVIDER_WIDTH: f32 = shape::BORDER_HAIRLINE;
 
-/// Height for action buttons in the hunk header — `size::HIT_TARGET_MIN` (24px, §3B.15).
-pub const BUTTON_HEIGHT: f32 = size::HIT_TARGET_MIN;
+/// Height for action buttons in the hunk header — `size::CONTROL_SM` (28px, §3B.15).
+pub const BUTTON_HEIGHT: f32 = size::CONTROL_SM;
 
 /// Horizontal padding for hunk action buttons — `space::SM` (8px, §3B.15).
 pub const BUTTON_PADDING_X: f32 = space::SM;
 
-/// Gap between action buttons in the header — `space::XS` (6px, §3B.15).
-pub const BUTTON_GAP: f32 = space::XS;
+/// Gap between action buttons in the header — `space::SM` (8px, §3B.15).
+pub const BUTTON_GAP: f32 = space::SM;
 
 /// Line height for mono diff text — `typography::UI_COMPACT.line_height` (18px, §3B.15).
 pub const LINE_HEIGHT: f32 = typography::UI_COMPACT.line_height;
@@ -480,16 +480,30 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
                         .font(typography::FAMILY_MONO.regular())
                         .color(text_color);
 
-                    let row = iced::widget::row![
-                        gutter,
-                        indicator,
-                        iced::widget::Space::new().width(space::XXS),
-                        glyph_label,
-                        iced::widget::Space::new().width(space::XS),
-                        content_label
-                    ]
-                    .height(LINE_HEIGHT)
-                    .align_y(alignment::Vertical::Center);
+                    let row_bg = match line.kind {
+                        DiffLineKind::Added => Some(palette.tint_success),
+                        DiffLineKind::Deleted => Some(palette.tint_danger),
+                        DiffLineKind::Context => None,
+                    };
+
+                    let row =
+                        iced::widget::container(
+                            iced::widget::row![
+                                gutter,
+                                indicator,
+                                iced::widget::Space::new().width(space::XXS),
+                                glyph_label,
+                                iced::widget::Space::new().width(space::XS),
+                                content_label
+                            ]
+                            .height(LINE_HEIGHT)
+                            .align_y(alignment::Vertical::Center),
+                        )
+                        .width(Length::Fill)
+                        .style(move |_theme: &iced::Theme| iced::widget::container::Style {
+                            background: row_bg.map(iced::Background::Color),
+                            ..Default::default()
+                        });
 
                     lines_col = lines_col.push(row);
                 }
@@ -502,7 +516,7 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
 
                 for line in &hunk.lines {
                     // Left pane (Old)
-                    let old_row = match line.kind {
+                    let old_row: iced::Element<'_, Message> = match line.kind {
                         DiffLineKind::Added => {
                             // Blank placeholder on old side
                             let empty_gutter = iced::widget::container(
@@ -518,7 +532,7 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
                                 },
                                 ..Default::default()
                             });
-                            iced::widget::row![empty_gutter].height(LINE_HEIGHT)
+                            iced::widget::row![empty_gutter].height(LINE_HEIGHT).into()
                         }
                         DiffLineKind::Deleted | DiffLineKind::Context => {
                             let line_num = line.old_line.map(|n| n.to_string()).unwrap_or_default();
@@ -547,15 +561,16 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
                                 ..Default::default()
                             });
 
-                            let (ind_color, glyph, text_color) =
+                            let (ind_color, glyph, text_color, row_bg) =
                                 if line.kind == DiffLineKind::Deleted {
                                     (
                                         palette.status_danger_text,
                                         GLYPH_DELETED,
                                         palette.text_primary,
+                                        Some(palette.tint_danger),
                                     )
                                 } else {
-                                    (Color::TRANSPARENT, GLYPH_CONTEXT, palette.text_muted)
+                                    (Color::TRANSPARENT, GLYPH_CONTEXT, palette.text_muted, None)
                                 };
 
                             let indicator = iced::widget::container(
@@ -580,22 +595,30 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
                                 .font(typography::FAMILY_MONO.regular())
                                 .color(text_color);
 
-                            iced::widget::row![
-                                gutter,
-                                indicator,
-                                iced::widget::Space::new().width(space::XXS),
-                                glyph_label,
-                                iced::widget::Space::new().width(space::XS),
-                                text_label
-                            ]
-                            .height(LINE_HEIGHT)
-                            .align_y(alignment::Vertical::Center)
+                            iced::widget::container(
+                                iced::widget::row![
+                                    gutter,
+                                    indicator,
+                                    iced::widget::Space::new().width(space::XXS),
+                                    glyph_label,
+                                    iced::widget::Space::new().width(space::XS),
+                                    text_label
+                                ]
+                                .height(LINE_HEIGHT)
+                                .align_y(alignment::Vertical::Center),
+                            )
+                            .width(Length::Fill)
+                            .style(move |_theme: &iced::Theme| iced::widget::container::Style {
+                                background: row_bg.map(iced::Background::Color),
+                                ..Default::default()
+                            })
+                            .into()
                         }
                     };
                     old_col = old_col.push(old_row);
 
                     // Right pane (New)
-                    let new_row = match line.kind {
+                    let new_row: iced::Element<'_, Message> = match line.kind {
                         DiffLineKind::Deleted => {
                             // Blank placeholder on new side
                             let empty_gutter = iced::widget::container(
@@ -611,7 +634,7 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
                                 },
                                 ..Default::default()
                             });
-                            iced::widget::row![empty_gutter].height(LINE_HEIGHT)
+                            iced::widget::row![empty_gutter].height(LINE_HEIGHT).into()
                         }
                         DiffLineKind::Added | DiffLineKind::Context => {
                             let line_num = line.new_line.map(|n| n.to_string()).unwrap_or_default();
@@ -640,12 +663,17 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
                                 ..Default::default()
                             });
 
-                            let (ind_color, glyph, text_color) = if line.kind == DiffLineKind::Added
-                            {
-                                (palette.status_success, GLYPH_ADDED, palette.text_strong)
-                            } else {
-                                (Color::TRANSPARENT, GLYPH_CONTEXT, palette.text_muted)
-                            };
+                            let (ind_color, glyph, text_color, row_bg) =
+                                if line.kind == DiffLineKind::Added {
+                                    (
+                                        palette.status_success,
+                                        GLYPH_ADDED,
+                                        palette.text_strong,
+                                        Some(palette.tint_success),
+                                    )
+                                } else {
+                                    (Color::TRANSPARENT, GLYPH_CONTEXT, palette.text_muted, None)
+                                };
 
                             let indicator = iced::widget::container(
                                 iced::widget::Space::new().width(INDICATOR_BAR_WIDTH),
@@ -669,16 +697,24 @@ fn build_diff_viewer_content<'a, Message: 'a + Clone, HunkId: 'a + Clone + Parti
                                 .font(typography::FAMILY_MONO.regular())
                                 .color(text_color);
 
-                            iced::widget::row![
-                                gutter,
-                                indicator,
-                                iced::widget::Space::new().width(space::XXS),
-                                glyph_label,
-                                iced::widget::Space::new().width(space::XS),
-                                text_label
-                            ]
-                            .height(LINE_HEIGHT)
-                            .align_y(alignment::Vertical::Center)
+                            iced::widget::container(
+                                iced::widget::row![
+                                    gutter,
+                                    indicator,
+                                    iced::widget::Space::new().width(space::XXS),
+                                    glyph_label,
+                                    iced::widget::Space::new().width(space::XS),
+                                    text_label
+                                ]
+                                .height(LINE_HEIGHT)
+                                .align_y(alignment::Vertical::Center),
+                            )
+                            .width(Length::Fill)
+                            .style(move |_theme: &iced::Theme| iced::widget::container::Style {
+                                background: row_bg.map(iced::Background::Color),
+                                ..Default::default()
+                            })
+                            .into()
                         }
                     };
                     new_col = new_col.push(new_row);

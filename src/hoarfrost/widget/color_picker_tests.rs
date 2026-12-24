@@ -1004,8 +1004,8 @@ fn test_hex_field_follows_the_alpha_mode_and_its_own_validation() {
 fn test_geometry_constants_and_preset_swatches() {
     // Surface geometry constraints (§3.12, UIF-ATOM-012, UIF-PRIN-001 §1.1)
     assert_eq!(COLOR_FLYOUT_WIDTH, 240.0);
-    assert_eq!(COLOR_WELL_WIDTH, 180.0);
-    assert_eq!(COLOR_WELL_HEIGHT, 140.0);
+    assert_eq!(COLOR_WELL_WIDTH, 216.0);
+    assert_eq!(COLOR_WELL_HEIGHT, 144.0);
 
     // Token-bound invariants (§3.12, UIF-TOK-002, UIF-TOK-006)
     assert_eq!(TRIGGER_HEIGHT_SM, size::CONTROL_SM);
@@ -1020,7 +1020,7 @@ fn test_geometry_constants_and_preset_swatches() {
     assert_eq!(INNER_BORDER_WIDTH, shape::BORDER_HAIRLINE); // 1px
     assert_eq!(DUAL_RING_OUTER_WIDTH, shape::BORDER_FOCUS); // 2px
     assert_eq!(DUAL_RING_INNER_WIDTH, shape::BORDER_HAIRLINE); // 1px
-    assert_eq!(SWATCH_GAP, space::XS); // 4px
+    assert_eq!(SWATCH_GAP, space::SM); // 8px
     assert_eq!(SECTION_GAP, space::SM); // 8px
     assert_eq!(CONTRAST_CHIP_HEIGHT, size::BADGE_CHIP_HEIGHT); // 24px
 
@@ -1179,22 +1179,22 @@ fn test_flyout_layout_rows_and_footer() {
         "the footer moves up by exactly what the preset rows occupied"
     );
 
-    // --- presets wrap after the sixth column ---
-    let presets: Vec<Rgba8> = (0..7u8).map(|i| Rgba8::from_rgb(i, i * 2, i * 3)).collect();
+    // --- presets wrap after the seventh column (7 * 24 + 6 * 8 = 216px) ---
+    let presets: Vec<Rgba8> = (0..8u8).map(|i| Rgba8::from_rgb(i, i * 2, i * 3)).collect();
     let model = ColorPickerModel::new(DISTINCT).with_preset_swatches(presets);
     let layout = ColorFlyoutLayout::compute(Point::ORIGIN, &model);
 
-    assert_eq!(layout.swatches.len(), 7);
+    assert_eq!(layout.swatches.len(), 8);
     assert_eq!(
-        layout.swatches[5].y, layout.swatches[0].y,
-        "the sixth swatch still sits on the first row"
+        layout.swatches[6].y, layout.swatches[0].y,
+        "the seventh swatch still sits on the first row"
     );
     assert_eq!(
-        layout.swatches[6].y,
+        layout.swatches[7].y,
         layout.swatches[0].y + SWATCH_SIZE + SWATCH_GAP,
-        "the seventh wraps onto a second row"
+        "the eighth wraps onto a second row"
     );
-    assert_eq!(layout.swatches[6].x, layout.swatches[0].x);
+    assert_eq!(layout.swatches[7].x, layout.swatches[0].x);
     assert_eq!(
         layout.swatches[1].x,
         layout.swatches[0].x + SWATCH_SIZE + SWATCH_GAP,

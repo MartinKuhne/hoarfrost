@@ -409,15 +409,16 @@ pub(crate) fn same_channels(a: Color, b: Color) -> bool {
 fn palette_table() -> Vec<(&'static str, Color)> {
     let p = Palette::dark();
     vec![
-        ("surface.base", p.surface_base),
         ("surface.sunken", p.surface_sunken),
-        ("surface.raised", p.surface_raised),
+        ("surface.base", p.surface_base),
         ("surface.code", p.surface_code),
+        ("surface.raised", p.surface_raised),
         ("surface.overlay", p.surface_overlay),
         ("surface.hover", p.surface_hover),
         ("surface.active", p.surface_active),
         ("surface.scrim", p.surface_scrim),
         ("border.subtle", p.border_subtle),
+        ("border.muted", p.border_muted),
         ("border.strong", p.border_strong),
         ("accent.fill", p.accent_fill),
         ("accent.fill_active", p.accent_fill_active),
@@ -432,6 +433,11 @@ fn palette_table() -> Vec<(&'static str, Color)> {
         ("status.danger_text", p.status_danger_text),
         ("status.danger_fill", p.status_danger_fill),
         ("status.danger_fill_active", p.status_danger_fill_active),
+        ("tint.accent", p.tint_accent),
+        ("tint.success", p.tint_success),
+        ("tint.warning", p.tint_warning),
+        ("tint.danger", p.tint_danger),
+        ("shadow", p.shadow),
     ]
 }
 
@@ -448,6 +454,8 @@ fn editor_table() -> Vec<(&'static str, Color)> {
         ("editor.inverted.bg", editor.background),
         ("editor.inverted.fg", editor.text),
         ("editor.inverted.err", editor.error),
+        ("editor.inverted.placeholder", editor.placeholder),
+        ("editor.inverted.selection", editor.selection),
     ]
 }
 

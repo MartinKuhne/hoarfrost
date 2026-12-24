@@ -354,11 +354,11 @@ fn test_pre_rank_capture_registration() {
 fn test_contrast_compliance_against_surface_raised() {
     let p = Palette::dark();
 
-    // Resting stroke in border.subtle (1.27:1)
+    // Resting stroke in border.subtle (1.38:1)
     let subtle_contrast = contrast_ratio(p.border_subtle, p.surface_raised);
     assert!(
-        (1.25..=1.30).contains(&subtle_contrast),
-        "border_subtle on surface_raised should be ~1.27:1, got {subtle_contrast:.2}:1"
+        (1.35..=1.42).contains(&subtle_contrast),
+        "border_subtle on surface_raised should be ~1.38:1, got {subtle_contrast:.2}:1"
     );
 
     // Grip pill in border.strong (4.24:1 >= 3.0:1)

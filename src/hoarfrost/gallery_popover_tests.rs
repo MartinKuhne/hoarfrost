@@ -157,8 +157,8 @@ fn the_border_channel_reproduces_the_figure_3_7_prints() {
     for cell in popover_cells() {
         let ratio = measured(&cell, "popover.border-on-card");
         assert!(
-            (ratio - 5.9394).abs() < 0.001,
-            "{}: border-on-card measures {ratio:.4}, expected 5.9394",
+            (ratio - 5.8185).abs() < 0.001,
+            "{}: border-on-card measures {ratio:.4}, expected 5.8185",
             cell.id
         );
     }
@@ -170,13 +170,13 @@ fn the_text_channels_reproduce_the_recomputed_figures() {
         let title = measured(&cell, "popover.title-on-card");
         let body = measured(&cell, "popover.body-on-card");
         assert!(
-            (title - 17.7168).abs() < 0.001,
-            "{}: title-on-card measures {title:.4}, expected 17.7168",
+            (title - 17.3561).abs() < 0.001,
+            "{}: title-on-card measures {title:.4}, expected 17.3561",
             cell.id
         );
         assert!(
-            (body - 11.7180).abs() < 0.001,
-            "{}: body-on-card measures {body:.4}, expected 11.7180",
+            (body - 12.1793).abs() < 0.001,
+            "{}: body-on-card measures {body:.4}, expected 12.1793",
             cell.id
         );
     }

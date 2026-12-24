@@ -252,7 +252,7 @@ fn test_overflow_toolbar_strip_declares_a_real_rung() {
     assert_eq!(
         overflow_toolbar_declared_density(),
         Some(ControlDensity::Compact),
-        "the toolbar strip's own STRIP_HEIGHT must remain on the density ladder"
+        "the toolbar strip's own ITEM_HEIGHT must remain on the density ladder"
     );
 }
 

@@ -702,26 +702,26 @@ fn test_every_token_is_pinned_to_the_revised_spec_value() {
     // value drifts from the spec in either direction.
     let now = palette();
 
-    assert_eq!(rgb8(now.surface_base), "RGB(9, 9, 11)");
-    assert_eq!(rgb8(now.surface_sunken), "RGB(6, 6, 8)");
-    assert_eq!(rgb8(now.surface_raised), "RGB(18, 18, 20)");
-    assert_eq!(rgb8(now.surface_code), "RGB(20, 20, 22)");
-    assert_eq!(rgb8(now.surface_overlay), "RGB(24, 24, 27)");
-    assert_eq!(rgb8(now.surface_hover), "RGB(32, 32, 36)");
-    assert_eq!(rgb8(now.surface_active), "RGB(42, 42, 46)");
-    assert_eq!(rgb8(now.border_subtle), "RGB(40, 40, 40)");
-    assert_eq!(rgb8(now.border_strong), "RGB(120, 120, 120)");
+    assert_eq!(rgb8(now.surface_base), "RGB(11, 12, 16)");
+    assert_eq!(rgb8(now.surface_sunken), "RGB(5, 6, 9)");
+    assert_eq!(rgb8(now.surface_raised), "RGB(20, 21, 26)");
+    assert_eq!(rgb8(now.surface_code), "RGB(15, 16, 21)");
+    assert_eq!(rgb8(now.surface_overlay), "RGB(25, 26, 32)");
+    assert_eq!(rgb8(now.surface_hover), "RGB(33, 35, 41)");
+    assert_eq!(rgb8(now.surface_active), "RGB(43, 45, 51)");
+    assert_eq!(rgb8(now.border_subtle), "RGB(46, 48, 54)");
+    assert_eq!(rgb8(now.border_strong), "RGB(124, 126, 132)");
     assert_eq!(rgb8(now.accent_fill), "RGB(93, 96, 238)");
     assert_eq!(rgb8(now.accent_fill_active), "RGB(82, 85, 222)");
     assert_eq!(rgb8(now.accent_border), "RGB(129, 140, 248)");
-    assert_eq!(rgb8(now.accent_text), "RGB(100, 200, 255)");
-    assert_eq!(rgb8(now.text_primary), "RGB(210, 210, 210)");
+    assert_eq!(rgb8(now.accent_text), "RGB(147, 168, 255)");
+    assert_eq!(rgb8(now.text_primary), "RGB(214, 216, 222)");
     assert_eq!(rgb8(now.text_strong), "RGB(255, 255, 255)");
-    assert_eq!(rgb8(now.text_muted), "RGB(160, 160, 160)");
-    assert_eq!(rgb8(now.text_disabled), "RGB(140, 140, 140)");
-    assert_eq!(rgb8(now.status_success), "RGB(100, 255, 100)");
-    assert_eq!(rgb8(now.status_warning), "RGB(220, 130, 0)");
-    assert_eq!(rgb8(now.status_danger_text), "RGB(255, 92, 92)");
+    assert_eq!(rgb8(now.text_muted), "RGB(164, 166, 174)");
+    assert_eq!(rgb8(now.text_disabled), "RGB(138, 140, 146)");
+    assert_eq!(rgb8(now.status_success), "RGB(82, 224, 138)");
+    assert_eq!(rgb8(now.status_warning), "RGB(238, 178, 32)");
+    assert_eq!(rgb8(now.status_danger_text), "RGB(255, 98, 98)");
     assert_eq!(rgb8(now.status_danger_fill), "RGB(216, 28, 20)");
     assert_eq!(rgb8(now.status_danger_fill_active), "RGB(202, 24, 16)");
 
@@ -860,7 +860,7 @@ fn test_the_danger_ring_is_computed_from_the_resolved_fill() {
             BaseState::Rest,
             p.surface_raised,
             p.accent_border,
-            6.2727,
+            6.1116,
         ),
         (
             "Hovered",
@@ -881,7 +881,7 @@ fn test_the_danger_ring_is_computed_from_the_resolved_fill() {
             BaseState::Invalid,
             p.surface_raised,
             p.accent_border,
-            6.2727,
+            6.1116,
         ),
     ];
 
@@ -941,7 +941,7 @@ fn test_the_danger_ring_switches_on_the_measurement_not_on_the_variant() {
     // name — which is the whole reason the conditional in §3.1's Danger
     // column needs no `match` anywhere.
     let against: [(&str, Color, f32, bool); 3] = [
-        ("surface.raised (Rest)", p.surface_raised, 6.2727, true),
+        ("surface.raised (Rest)", p.surface_raised, 6.1116, true),
         (
             "status.danger_fill (Hovered)",
             p.status_danger_fill,
@@ -1891,7 +1891,7 @@ fn test_the_danger_hovered_label_now_clears_the_text_rule() {
     // because status.danger.text is a lighter red than its predecessor.
     let old = contrast_ratio(p.text_strong, p.status_danger_text);
     assert!(
-        (old - 3.0271).abs() < RATIO_EPS,
+        (old - 2.9266).abs() < RATIO_EPS,
         "text.strong on status.danger.text measures {old:.4}:1 — still under the \
          text rule, which is the whole reason status_danger_fill exists"
     );
@@ -2113,63 +2113,63 @@ fn test_the_ring_winner_per_variant_and_base_state_is_the_expected_token() {
             ButtonVariant::Secondary,
             BaseState::Rest,
             "accent.border",
-            6.273,
+            6.1116,
         ),
         (
             "Secondary",
             ButtonVariant::Secondary,
             BaseState::Hovered,
             "accent.border",
-            5.443,
+            5.2652,
         ),
         (
             "Secondary",
             ButtonVariant::Secondary,
             BaseState::Pressed,
             "accent.border",
-            4.792,
+            4.6138,
         ),
         (
             "Secondary",
             ButtonVariant::Secondary,
             BaseState::Invalid,
             "accent.border",
-            6.273,
+            6.1116,
         ),
         (
             "Ghost",
             ButtonVariant::Ghost,
             BaseState::Rest,
             "accent.border",
-            6.67,
+            6.5532,
         ),
         (
             "Ghost",
             ButtonVariant::Ghost,
             BaseState::Hovered,
             "accent.border",
-            5.443,
+            5.2652,
         ),
         (
             "Ghost",
             ButtonVariant::Ghost,
             BaseState::Pressed,
             "accent.border",
-            4.792,
+            4.6138,
         ),
         (
             "Ghost",
             ButtonVariant::Ghost,
             BaseState::Invalid,
             "accent.border",
-            6.67,
+            6.5532,
         ),
         (
             "Danger",
             ButtonVariant::Danger,
             BaseState::Rest,
             "accent.border",
-            6.273,
+            6.1116,
         ),
         (
             "Danger",
@@ -2190,7 +2190,7 @@ fn test_the_ring_winner_per_variant_and_base_state_is_the_expected_token() {
             ButtonVariant::Danger,
             BaseState::Invalid,
             "accent.border",
-            6.273,
+            6.1116,
         ),
     ];
 

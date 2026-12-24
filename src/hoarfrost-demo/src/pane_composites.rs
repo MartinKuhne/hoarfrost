@@ -1158,7 +1158,7 @@ pub fn stepper_section(state: &CompositesState) -> Section<'_> {
 }
 
 // ---------------------------------------------------------------------------
-// Pagination bar (UIF-COMP-012)
+// Pagination bar (UIF-COMP-014)
 // ---------------------------------------------------------------------------
 
 /// 480 items at 25 per page, with a 10 / 25 / 50 / 100 page-size selector.
@@ -1181,11 +1181,11 @@ pub fn pagination_section(state: &CompositesState) -> Section<'_> {
             state.pagination.total_pages()
         )));
 
-    crate::section::section("Pagination bar (UIF-COMP-012)", 1, body)
+    crate::section::section("Pagination bar (UIF-COMP-014)", 1, body)
 }
 
 // ---------------------------------------------------------------------------
-// Pips pager (UIF-COMP-013)
+// Pips pager (UIF-COMP-011)
 // ---------------------------------------------------------------------------
 
 /// A seven-dot pager for carousel-style navigation.
@@ -1204,7 +1204,7 @@ pub fn pips_pager_section(state: &CompositesState) -> Section<'_> {
             state.pips.page, state.pips.total_pages
         )));
 
-    crate::section::section("Pips pager (UIF-COMP-013)", 1, body)
+    crate::section::section("Pips pager (UIF-COMP-011)", 1, body)
 }
 
 // ---------------------------------------------------------------------------
@@ -1369,7 +1369,7 @@ pub fn skeleton_section() -> Section<'static> {
             "Non-interactive loading placeholder — 0 interactive widgets.",
         ));
 
-    crate::section::section("Skeleton (UIF-COMP-015)", 0, body)
+    crate::section::section("Skeleton (UIF-COMP-014)", 0, body)
 }
 
 /// The side sheet, docked inline so the demo never covers its own panes.
@@ -1470,7 +1470,7 @@ pub fn form_field_section(state: &CompositesState) -> Section<'_> {
                 )),
         );
 
-    crate::section::section("Form field (UIF-COMP-016)", 2, body)
+    crate::section::section("Form field (UIF-COMP-001)", 2, body)
 }
 
 /// Three settings rows, each with its own toggle control.
@@ -1513,7 +1513,7 @@ pub fn settings_rows_section(state: &CompositesState) -> Section<'_> {
         ));
     }
 
-    crate::section::section("Settings rows (UIF-COMP-017)", 3, rows)
+    crate::section::section("Settings rows (UIF-COMP-001)", 3, rows)
 }
 
 /// Wraps a composite row in the padding-free container that declares it

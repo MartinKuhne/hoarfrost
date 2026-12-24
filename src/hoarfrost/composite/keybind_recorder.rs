@@ -55,13 +55,13 @@ pub const BORDER_REST_WIDTH: f32 = shape::BORDER_HAIRLINE;
 /// Listening/focus border width — `shape::BORDER_FOCUS` (2px, §3B.15, `UIF-PRIN-006`).
 pub const BORDER_FOCUS_WIDTH: f32 = shape::BORDER_FOCUS;
 
-/// Keycap pill corner radius — `shape::RADIUS_WIDGET` (4px, §3B.15).
-pub const KEYCAP_RADIUS: f32 = shape::RADIUS_WIDGET;
+/// Keycap pill corner radius — `shape::RADIUS_XS` (2px concentric inside `4px` input, §3B.15, `UIF-TOK-003`).
+pub const KEYCAP_RADIUS: f32 = shape::RADIUS_XS;
 
-/// Horizontal padding inside each keycap pill — `space::XS` (6px, §3B.15).
+/// Horizontal padding inside each keycap pill — `space::XS` (4px, §3B.15).
 pub const KEYCAP_PADDING_X: f32 = space::XS;
 
-/// Horizontal gap between keycaps — `space::XXS` (4px, §3B.15).
+/// Horizontal gap between keycaps — `space::XXS` (2px, §3B.15).
 pub const KEYCAP_GAP: f32 = space::XXS;
 
 /// Horizontal internal container padding — `space::SM` (8px, §3B.15).

@@ -26,8 +26,8 @@ use iced::advanced::{Clipboard, Shell, Widget};
 use iced::mouse;
 use iced::{Color, Element, Length, Rectangle, Size, Vector};
 
-/// Height of the pagination bar — `size::CONTROL_MD` (32px, §3B.14).
-pub const BAR_HEIGHT: f32 = size::CONTROL_MD;
+/// Height of the pagination bar — `size::CONTROL_LG` (36px, §3B.14, `UIF-PRIN-006`).
+pub const BAR_HEIGHT: f32 = size::CONTROL_LG;
 
 /// Top border stroke weight — `shape::BORDER_HAIRLINE` (1px, §3B.14).
 pub const BORDER_WIDTH: f32 = shape::BORDER_HAIRLINE;

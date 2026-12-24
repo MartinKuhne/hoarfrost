@@ -92,6 +92,8 @@ pub struct DemoApp {
     cursor_position: Point,
     /// Current window size.
     window_size: Size,
+    /// Latched root-space position where the active tab context menu was invoked (`UIF-CMENU-001`).
+    context_menu_origin: Option<Point>,
 }
 
 impl DemoApp {
@@ -119,6 +121,7 @@ impl DemoApp {
                 composites: pane_composites::CompositesState::new(),
                 cursor_position: Point::ORIGIN,
                 window_size: Size::new(1400.0, 900.0),
+                context_menu_origin: None,
             },
             iced::Task::none(),
         )
@@ -137,6 +140,7 @@ impl DemoApp {
                 if self.navbar.active_menu_id.is_some() {
                     // Mutual exclusion (UIF-CMENU-002): opening navbar menu closes any open tab context menu
                     self.composites.tab_context_menu_target = None;
+                    self.context_menu_origin = None;
                     self.last_event = format!("{}: {id}", strings::NAVBAR_OPENED);
                 } else {
                     self.last_event = String::from(strings::NAVBAR_CLOSED);
@@ -168,8 +172,13 @@ impl DemoApp {
                 ) {
                     // Mutual exclusion (UIF-CMENU-002): opening context menu closes any open navbar menu
                     self.navbar.close_menu();
+                    // Latch context menu anchor at the current cursor position so it does not move with cursor (UIF-CMENU-001)
+                    self.context_menu_origin = Some(self.cursor_position);
                 }
                 self.composites.apply(&composite);
+                if self.composites.tab_context_menu_target.is_none() {
+                    self.context_menu_origin = None;
+                }
                 self.last_event = self.composites.describe(&composite);
             }
             Message::CursorMoved(position) => {
@@ -202,6 +211,12 @@ impl DemoApp {
     #[must_use]
     pub fn window_size(&self) -> Size {
         self.window_size
+    }
+
+    /// Current latched origin of the open context menu, if any (`UIF-CMENU-001`).
+    #[must_use]
+    pub fn context_menu_origin(&self) -> Option<Point> {
+        self.context_menu_origin
     }
 
     /// The navbar trigger currently latched open, if any.
@@ -288,12 +303,10 @@ impl DemoApp {
 
         // Mount the context menu overlay if a tab context menu target is open (UIF-CMENU-001).
         match &self.composites.tab_context_menu_target {
-            Some(target_id) => menu_surface::mount_context_menu(
-                base,
-                target_id,
-                self.cursor_position,
-                self.window_size,
-            ),
+            Some(target_id) => {
+                let origin = self.context_menu_origin.unwrap_or(self.cursor_position);
+                menu_surface::mount_context_menu(base, target_id, origin, self.window_size)
+            }
             None => base,
         }
     }

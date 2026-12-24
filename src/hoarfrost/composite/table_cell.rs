@@ -27,9 +27,9 @@
 //!   row is painted on a band: the hairline promotes to `border.strong`
 //!   whenever its contrast against the band drops below the `1.15:1`
 //!   visibility floor. Recomputed from raw sRGB, `border.subtle` against
-//!   `surface.hover` is **1.1012:1** and against `surface.active`
-//!   **1.0314:1**, so both promote; against `surface.base` (**1.3495:1**)
-//!   and `surface.raised` (**1.2691:1**) it stays. That is
+//!   `surface.hover` is **1.1908:1** (kept) and against `surface.active`
+//!   **1.0435:1** (promoted); against `surface.base` (**1.4776:1**)
+//!   and `surface.raised` (**1.3803:1**) it stays. That is
 //!   [`MIN_GRID_LINE_CONTRAST_ON_BAND`], and the promotion is measured
 //!   rather than asserted: see [`grid_line_contrast`].
 //!

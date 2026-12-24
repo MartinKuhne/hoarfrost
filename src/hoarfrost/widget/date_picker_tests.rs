@@ -1101,8 +1101,8 @@ fn test_calendar_flyout_geometry_is_the_fixed_grid_sum() {
     );
     assert_eq!(
         calendar_flyout_height(),
-        284.0,
-        "padding + header + gap + weekday row + gap + six 32px rows must total 284px"
+        292.0,
+        "16px padding + header + gap + weekday row + gap + six 32px rows must total 292px"
     );
     assert_eq!(
         GRID_ROWS * GRID_COLS,

@@ -58,11 +58,11 @@ pub use crate::strings::LABEL_TOGGLE;
 // Surface Geometry Constants & Tokens (§3B.9)
 // ---------------------------------------------------------------------------
 
-/// Compact rail width — 48px (§3B.9, `UIF-COMP-009`).
-pub const COMPACT_WIDTH: f32 = 48.0;
+/// Compact rail width — `size::NAV_RAIL_COMPACT` (48px, §3B.9, `UIF-COMP-009`).
+pub const COMPACT_WIDTH: f32 = size::NAV_RAIL_COMPACT;
 
-/// Default expanded rail width — 220px (§3B.9, `UIF-COMP-009`).
-pub const EXPANDED_DEFAULT_WIDTH: f32 = 220.0;
+/// Default expanded rail width — `size::NAV_RAIL_EXPANDED` (220px, §3B.9, `UIF-COMP-009`).
+pub const EXPANDED_DEFAULT_WIDTH: f32 = size::NAV_RAIL_EXPANDED;
 
 /// Minimum expanded rail width — 180px (§3B.9, `UIF-COMP-009`).
 pub const EXPANDED_MIN_WIDTH: f32 = 180.0;

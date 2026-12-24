@@ -188,7 +188,7 @@ fn the_box_heights_are_the_three_numbers_the_spec_prints() {
         let kind = text(cell, "kind").unwrap_or_default();
         let expected = match kind {
             "dot" => 6.0,
-            "count" => 18.0,
+            "count" => 20.0,
             "chip" => 24.0,
             other => panic!("{} has kind {other:?}", cell.id),
         };

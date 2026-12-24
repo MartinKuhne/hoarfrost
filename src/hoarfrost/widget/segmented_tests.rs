@@ -417,7 +417,7 @@ fn the_selected_label_ratio_matches_what_the_spec_prints() {
     let p = palette();
     let ratio = contrast_ratio(p.text_strong, p.surface_active);
     assert!(
-        (ratio - 14.2946).abs() < 1e-3,
+        (ratio - 13.7626).abs() < 1e-3,
         "text.strong on surface.active is {ratio}, spec prints 14.29"
     );
     assert!(ratio >= contrast::MIN_TEXT_CONTRAST);
@@ -428,7 +428,7 @@ fn the_selected_border_ratio_matches_what_the_spec_prints() {
     let p = palette();
     let ratio = contrast_ratio(p.accent_border, p.surface_active);
     assert!(
-        (ratio - 4.7922).abs() < 1e-3,
+        (ratio - 4.6138).abs() < 1e-3,
         "accent.border on surface.active is {ratio}, spec prints 4.79"
     );
     assert!(ratio >= contrast::MIN_CHROME_CONTRAST);
@@ -439,7 +439,7 @@ fn the_check_glyph_ratio_matches_what_the_spec_prints() {
     let p = palette();
     let ratio = contrast_ratio(p.accent_text, p.surface_active);
     assert!(
-        (ratio - 7.6562).abs() < 1e-3,
+        (ratio - 6.0855).abs() < 1e-3,
         "accent.text on surface.active is {ratio}, spec prints 7.66"
     );
     assert!(ratio >= contrast::MIN_CHROME_CONTRAST);
@@ -450,7 +450,7 @@ fn the_disabled_selected_label_sits_inside_the_disabled_band() {
     let p = palette();
     let ratio = contrast_ratio(p.text_disabled, p.surface_base);
     assert!(
-        (ratio - 5.9165).abs() < 1e-3,
+        (ratio - 5.8149).abs() < 1e-3,
         "text.disabled on surface.base is {ratio}"
     );
     assert!(ratio >= contrast::DISABLED_TEXT_MIN_CONTRAST);
@@ -621,7 +621,7 @@ fn test_click_unselected_segment_toggles_selection_single_select() {
         "Right".len() as f32 * 8.0,
     ];
 
-    let b1 = segment_bounds(bounds, 1, &label_widths);
+    let b1 = segment_bounds_for_mode(bounds, 1, &label_widths, false);
     let pt1 = Point::new(b1.x + b1.width / 2.0, b1.y + b1.height / 2.0);
 
     harness.hover(pt1);
@@ -642,7 +642,7 @@ fn test_click_unselected_segment_toggles_selection_single_select() {
     assert!(cancel_msgs.is_empty(), "drag out produces no emission");
 
     // Click on already selected segment produces no emission in SingleSelect mode
-    let b0 = segment_bounds(bounds, 0, &label_widths);
+    let b0 = segment_bounds_for_mode(bounds, 0, &label_widths, false);
     let pt0 = Point::new(b0.x + b0.width / 2.0, b0.y + b0.height / 2.0);
     harness.hover(pt0);
     harness.press(pt0);
@@ -667,7 +667,7 @@ fn test_click_unselected_segment_toggles_selection_multi_select() {
         "Right".len() as f32 * 8.0,
     ];
 
-    let b1 = segment_bounds(bounds, 1, &label_widths);
+    let b1 = segment_bounds_for_mode(bounds, 1, &label_widths, false);
     let pt1 = Point::new(b1.x + b1.width / 2.0, b1.y + b1.height / 2.0);
 
     harness.hover(pt1);
@@ -679,7 +679,7 @@ fn test_click_unselected_segment_toggles_selection_multi_select() {
     assert_eq!(add_msgs[0], BTreeSet::from(["left", "center"]));
 
     // Click on already selected segment removes it in MultiSelect mode
-    let b0 = segment_bounds(bounds, 0, &label_widths);
+    let b0 = segment_bounds_for_mode(bounds, 0, &label_widths, false);
     let pt0 = Point::new(b0.x + b0.width / 2.0, b0.y + b0.height / 2.0);
     harness.hover(pt0);
     harness.press(pt0);
@@ -707,7 +707,7 @@ fn test_click_disabled_segment_produces_no_emission() {
         "Gamma".len() as f32 * 8.0,
     ];
 
-    let b1 = segment_bounds(bounds, 1, &label_widths);
+    let b1 = segment_bounds_for_mode(bounds, 1, &label_widths, false);
     let pt1 = Point::new(b1.x + b1.width / 2.0, b1.y + b1.height / 2.0);
 
     harness.hover(pt1);
@@ -902,7 +902,9 @@ fn test_segmented_selected_checkmark_and_label_share_vertical_center() {
     };
     let p = palette();
     let segments = vec![SegmentItem::new("hh", "HH")];
-    let model = SegmentedModel::new(segments).with_selected("hh");
+    let model = SegmentedModel::new(segments)
+        .with_mode(SelectionMode::MultiSelect)
+        .with_selected("hh");
 
     let mut probe = Harness::headless(|| {
         SegmentedButton::controlled(Controlled::new(&model), "seg_ink_probe", Some).into()

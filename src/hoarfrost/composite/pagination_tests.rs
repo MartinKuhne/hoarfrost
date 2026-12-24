@@ -68,8 +68,9 @@ fn test_format_thousands() {
 #[test]
 fn test_tokens_and_geometry() {
     assert_eq!(
-        BAR_HEIGHT, 32.0,
-        "bar height must be 32px (size.control.md) per §3B.14"
+        BAR_HEIGHT,
+        size::CONTROL_LG,
+        "bar height must be 36px (size.control.lg) per §3B.14"
     );
     assert_eq!(
         BORDER_WIDTH, 1.0,
@@ -179,7 +180,7 @@ fn control_boxes(published: &[Candidate]) -> Vec<Rectangle> {
 fn nav_slots(published: &[Candidate]) -> Vec<Rectangle> {
     control_boxes(published)
         .into_iter()
-        .filter(|bounds| bounds.height == BUTTON_SIZE)
+        .filter(|bounds| bounds.height == BUTTON_SIZE && bounds.width == BUTTON_SIZE)
         .collect()
 }
 

@@ -115,7 +115,7 @@ fn a_subtle_count_pill_sits_on_the_active_surface_behind_a_hairline() {
         );
         assert_ratio(
             contrast::contrast_ratio(style.text, style.fill),
-            14.2946,
+            13.7626,
             "the subtle pill's text.strong on surface.active",
         );
     }
@@ -164,23 +164,23 @@ fn the_recomputed_chip_contrasts_are_the_true_ones_not_the_printed_ones() {
     // measured rather than copied forward.
     assert_ratio(
         contrast::contrast_ratio(palette.status_success, surface),
-        14.2825,
+        10.7542,
         "status.success on surface.raised",
     );
     assert_ratio(
         contrast::contrast_ratio(palette.status_warning, surface),
-        6.4474,
+        9.5704,
         "status.warning on surface.raised",
     );
     assert_ratio(
         contrast::contrast_ratio(palette.accent_text, surface),
-        10.0215,
+        8.0610,
         "accent.text on surface.raised",
     );
     // This one the spec prints correctly.
     assert_ratio(
         contrast::contrast_ratio(palette.status_danger_text, surface),
-        6.1812,
+        6.2291,
         "status.danger.text on surface.raised",
     );
 }
@@ -432,10 +432,10 @@ fn the_pill_holds_its_floor_for_a_single_digit() {
 
     assert_eq!(pill_width(&style, 6.0), COUNT_MIN_WIDTH);
     assert_eq!(pill_width(&style, 0.0), COUNT_MIN_WIDTH);
-    // The exact boundary: a 10px glyph plus two 4px paddings is 18px,
+    // The exact boundary: a 12px glyph plus two 4px paddings is 20px,
     // so the floor and the content meet here and nowhere else.
-    assert_eq!(pill_width(&style, 10.0), COUNT_MIN_WIDTH);
-    assert!(pill_width(&style, 10.5) > COUNT_MIN_WIDTH);
+    assert_eq!(pill_width(&style, 12.0), COUNT_MIN_WIDTH);
+    assert!(pill_width(&style, 12.5) > COUNT_MIN_WIDTH);
 }
 
 #[test]

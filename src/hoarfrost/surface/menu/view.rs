@@ -208,7 +208,8 @@ pub const ROW_PADDING_X: f32 = space::SM + space::XXS;
 pub const ROW_GAP: f32 = space::SM;
 
 /// §4.8.1 — the 4px radius of a row's fill (`shape.radius.widget`).
-pub const ROW_RADIUS: f32 = shape::RADIUS_WIDGET;
+/// Concentric row corner radius — `shape::RADIUS_XS` (2px inside 6px menu card with 4px inset).
+pub const ROW_RADIUS: f32 = shape::RADIUS_XS;
 
 /// §4.8.1 — the leading slot is a 16×16 box (`size.icon.md`).
 pub const LEADING_SLOT: f32 = size::ICON_MD;

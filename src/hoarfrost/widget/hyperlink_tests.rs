@@ -313,26 +313,26 @@ fn every_quoted_contrast_figure_recomputes_from_the_raw_srgb() {
     let rest = resolve_style(REST, p.surface_base, &p);
     assert_ratio(
         contrast_ratio(rest.foreground, p.surface_base),
-        10.6559,
+        8.6435,
         "the resting label on the base mount",
     );
     assert_ratio(
         contrast_ratio(rest.foreground, p.surface_overlay),
-        9.4891,
+        7.6744,
         "the resting label on the overlay mount",
     );
 
     let hovered = resolve_style(HOVERED, p.surface_base, &p);
     assert_ratio(
         contrast_ratio(hovered.foreground, hovered.background),
-        16.2351,
+        15.7057,
         "the hovered label on its own pill",
     );
 
     let pressed = resolve_style(PRESSED, p.surface_base, &p);
     assert_ratio(
         contrast_ratio(pressed.foreground, pressed.background),
-        7.6562,
+        6.0855,
         "the pressed label on its own pill",
     );
 

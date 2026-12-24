@@ -240,7 +240,7 @@ fn assert_box_model(layout: &InputLayout, card_x: f32, card_y: f32, control_heig
     assert_rect(
         layout.context,
         card_x + 16.0,
-        card_y + 48.0,
+        card_y + 52.0,
         inner,
         CONTEXT_ROW_HEIGHT,
     );
@@ -254,24 +254,28 @@ fn assert_box_model(layout: &InputLayout, card_x: f32, card_y: f32, control_heig
     assert_rect(
         layout.validation,
         card_x + 16.0,
-        card_y + 116.0,
+        card_y + 76.0 + control_height + GAP_INTRA_FIELD,
         inner,
         VALIDATION_SLOT_HEIGHT,
     );
     assert_rect(
         layout.footer,
         card_x + 16.0,
-        card_y + 144.0,
+        card_y
+            + 76.0
+            + control_height
+            + GAP_INTRA_FIELD
+            + VALIDATION_SLOT_HEIGHT
+            + GAP_BODY_TO_FOOTER,
         inner,
         FOOTER_HEIGHT,
     );
 }
 
-/// Assert two adjacent rows are separated by exactly one [`ROW_GAP`].
-fn assert_gap(upper: Rectangle, lower: Rectangle) {
+fn assert_gap_eq(upper: Rectangle, lower: Rectangle, expected: f32) {
     assert!(
-        (lower.y - (upper.y + upper.height) - ROW_GAP).abs() < 1e-4,
-        "expected a {ROW_GAP}px gap, got {:?}",
+        (lower.y - (upper.y + upper.height) - expected).abs() < 1e-4,
+        "expected a {expected}px gap, got {:?}",
         lower.y - (upper.y + upper.height)
     );
 }
@@ -322,9 +326,9 @@ fn test_folder_row_is_the_compact_control_rung() {
 }
 
 #[test]
-fn test_validation_slot_is_twenty_pixels_and_never_shrinks() {
-    assert_eq!(VALIDATION_SLOT_HEIGHT, typography::BODY.line_height);
-    assert_eq!(VALIDATION_SLOT_HEIGHT, 20.0);
+fn test_validation_slot_is_sixteen_pixels_and_never_shrinks() {
+    assert_eq!(VALIDATION_SLOT_HEIGHT, typography::CAPTION.line_height);
+    assert_eq!(VALIDATION_SLOT_HEIGHT, 16.0);
 }
 
 #[test]
@@ -419,10 +423,10 @@ fn test_every_adjacent_row_is_separated_by_one_gap() {
         &control,
         FooterButtons::default(),
     );
-    assert_gap(layout.title, layout.context);
-    assert_gap(layout.context, layout.control);
-    assert_gap(layout.control, layout.validation);
-    assert_gap(layout.validation, layout.footer);
+    assert_gap_eq(layout.title, layout.context, GAP_HEADER_TO_BODY);
+    assert_gap_eq(layout.context, layout.control, GAP_INTRA_FIELD);
+    assert_gap_eq(layout.control, layout.validation, GAP_INTRA_FIELD);
+    assert_gap_eq(layout.validation, layout.footer, GAP_BODY_TO_FOOTER);
 }
 
 #[test]
@@ -941,8 +945,8 @@ fn test_the_slot_sits_between_the_control_and_the_footer_whatever_the_control() 
     for spec in [create_spec(), move_spec(12), delete_single()] {
         let scenario = Scenario::open(spec.clone());
         let layout = scenario.host.layout();
-        assert_gap(layout.control, layout.validation);
-        assert_gap(layout.validation, layout.footer);
+        assert_gap_eq(layout.control, layout.validation, GAP_INTRA_FIELD);
+        assert_gap_eq(layout.validation, layout.footer, GAP_BODY_TO_FOOTER);
     }
 }
 
@@ -952,8 +956,10 @@ fn test_a_long_folder_list_does_not_disturb_the_slot_or_footer_relative_position
     let layout = scenario.host.layout();
     assert_eq!(layout.control.height, FOLDER_LIST_MAX_HEIGHT);
     assert!(
-        (layout.footer.y - layout.validation.y - layout.validation.height - ROW_GAP).abs() < 1e-4,
-        "the footer must sit one gap below the slot regardless of list length"
+        (layout.footer.y - layout.validation.y - layout.validation.height - GAP_BODY_TO_FOOTER)
+            .abs()
+            < 1e-4,
+        "the footer must sit GAP_BODY_TO_FOOTER below the slot regardless of list length"
     );
 }
 

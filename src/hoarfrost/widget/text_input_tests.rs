@@ -559,7 +559,7 @@ fn test_invalid_and_focused_keeps_the_error_border_and_relocates_focus_outside_i
     assert_eq!(
         token_name(style.focus_ring_color),
         "accent.border",
-        "accent.border clears surface.base at 6.6698:1, so it wins the ring"
+        "accent.border clears surface.base at 6.5532:1, so it wins the ring"
     );
 }
 
@@ -1919,8 +1919,8 @@ fn test_the_pinned_ratios_still_measure_what_the_spec_records() {
         contrast_ratio(style.border_color, style.background),
     );
     assert!(
-        (contrast_ratio(p.status_danger_text, p.surface_base) - 6.5725).abs() < RATIO_EPS,
-        "the error border's measured ratio moved off 6.5725:1"
+        (contrast_ratio(p.status_danger_text, p.surface_base) - 6.6792).abs() < RATIO_EPS,
+        "the error border's measured ratio moved off 6.6792:1"
     );
 
     // Every ring the resolver can ask for.

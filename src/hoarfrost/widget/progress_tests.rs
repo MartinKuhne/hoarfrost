@@ -70,17 +70,17 @@ fn the_recomputed_fill_contrasts_match_every_figure_3_9_prints() {
     // here rather than shipping.
     assert_ratio(
         contrast::contrast_ratio(palette.accent_border, track_colour),
-        4.7922,
+        4.6138,
         "accent.border on surface.active (Active)",
     );
     assert_ratio(
         contrast::contrast_ratio(palette.status_warning, track_colour),
-        4.9256,
+        7.2250,
         "status.warning on surface.active (Paused)",
     );
     assert_ratio(
         contrast::contrast_ratio(palette.status_danger_text, track_colour),
-        4.7223,
+        4.7025,
         "status.danger.text on surface.active (Error)",
     );
 }
@@ -273,12 +273,12 @@ fn the_accent_arc_would_not_have_been_readable_inside_a_solid_fill() {
 
     assert_ratio(
         contrast::contrast_ratio(palette.accent_text, palette.accent_fill),
-        2.5719,
+        2.1233,
         "accent.text on accent.fill",
     );
     assert_ratio(
         contrast::contrast_ratio(palette.accent_text, palette.status_danger_fill),
-        2.7460,
+        2.2670,
         "accent.text on status.danger.fill",
     );
     assert_ratio(
@@ -309,7 +309,7 @@ fn the_spinner_track_is_a_resting_divider_and_the_arc_is_judged() {
     );
     assert_ratio(
         contrast::contrast_ratio(palette.accent_text, palette.surface_overlay),
-        9.4891,
+        7.6744,
         "accent.text on surface.overlay — the figure §3.9 prints",
     );
 }
