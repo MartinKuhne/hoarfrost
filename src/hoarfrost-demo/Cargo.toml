@@ -19,12 +19,17 @@ path = "src/main.rs"
 
 [dependencies]
 hoarfrost = { path = "../hoarfrost", features = ["test-helpers", "all"] }
-# Feature set MUST match `hoarfrost`'s exactly (PLAN C3) or the re-exported
-# iced types on the two sides of the boundary do not line up. See
-# `src/hoarfrost/Cargo.toml`.
-iced = { version = "0.14.0", features = [
+# Matches `hoarfrost`'s explicit `iced` feature set (PLAN C3) plus `wayland`
+# for Linux desktop windowing, while keeping `linux-theme-detection` disabled
+# so `mundy`/`zbus`/`serde*` are not pulled in. See `src/hoarfrost/Cargo.toml`.
+iced = { version = "0.14.0", default-features = false, features = [
     "wgpu",
     "tiny-skia",
+    "crisp",
+    "web-colors",
+    "thread-pool",
+    "x11",
+    "wayland",
     "fira-sans",
     "advanced-shaping",
     "advanced",
