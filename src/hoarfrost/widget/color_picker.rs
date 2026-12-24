@@ -82,11 +82,11 @@ pub use crate::strings::ERR_INVALID_HEX;
 /// Color picker flyout fixed card width — 240px (§3.12, `UIF-ATOM-012`, `UIF-PRIN-001` §1.1).
 pub const COLOR_FLYOUT_WIDTH: f32 = 240.0;
 
-/// Saturation/Value plane well width — 180px (§3.12, `UIF-ATOM-012`, `UIF-PRIN-001` §1.1).
-pub const COLOR_WELL_WIDTH: f32 = 180.0;
+/// Saturation/Value plane well width — `size::COLOR_WELL_WIDTH` (216px, exact inner fit for `240px` flyout with `12px` padding).
+pub const COLOR_WELL_WIDTH: f32 = size::COLOR_WELL_WIDTH;
 
-/// Saturation/Value plane well height — 140px (§3.12, `UIF-ATOM-012`, `UIF-PRIN-001` §1.1).
-pub const COLOR_WELL_HEIGHT: f32 = 140.0;
+/// Saturation/Value plane well height — `size::COLOR_WELL_HEIGHT` (144px, `3:2` base-4 aspect ratio).
+pub const COLOR_WELL_HEIGHT: f32 = size::COLOR_WELL_HEIGHT;
 
 /// Standard trigger control height (compact) — `size::CONTROL_SM` (28px) (§3.12, `UIF-ATOM-012`, `UIF-TOK-002`).
 pub const TRIGGER_HEIGHT_SM: f32 = size::CONTROL_SM;
@@ -124,8 +124,8 @@ pub const DUAL_RING_OUTER_WIDTH: f32 = shape::BORDER_FOCUS;
 /// Dual-ring contrast crosshair inner stroke width — `shape::BORDER_HAIRLINE` (1px) (§3.12, `UIF-ATOM-012`, `UIF-TOK-006`).
 pub const DUAL_RING_INNER_WIDTH: f32 = shape::BORDER_HAIRLINE;
 
-/// Spacing gap between swatches — `space::XS` (4px) (§3.12, `UIF-ATOM-012`).
-pub const SWATCH_GAP: f32 = space::XS;
+/// Spacing gap between swatches — `space::SM` (8px, `7 × 24 + 6 × 8 = 216px` exact inner fit, §3.12, `UIF-ATOM-012`).
+pub const SWATCH_GAP: f32 = space::SM;
 
 /// Vertical spacing between sections in flyout card — `space::SM` (8px) (§3.12, `UIF-ATOM-012`).
 pub const SECTION_GAP: f32 = space::SM;
@@ -685,10 +685,10 @@ impl ColorFlyoutLayout {
         };
         cur_y += TRIGGER_HEIGHT_SM + SECTION_GAP;
 
-        // 5. Preset swatches
+        // 5. Preset swatches (7 cols × 24px + 6 × 8px gaps = 216px exact fit)
         let mut swatches = Vec::new();
         if !model.preset_swatches.is_empty() {
-            let cols = 6;
+            let cols = 7;
             for (idx, _preset) in model.preset_swatches.iter().enumerate() {
                 let row = idx / cols;
                 let col = idx % cols;
@@ -832,7 +832,7 @@ fn draw_preview_well<Renderer>(
             border: Border::default()
                 .color(palette.border_strong)
                 .width(INNER_BORDER_WIDTH)
-                .rounded(shape::RADIUS_WIDGET),
+                .rounded(shape::RADIUS_XS),
             shadow: Shadow::default(),
             snap: true,
         },
@@ -2080,7 +2080,7 @@ where
                 border: Border::default()
                     .color(self.palette.border_strong)
                     .width(shape::BORDER_HAIRLINE)
-                    .rounded(shape::RADIUS_WIDGET),
+                    .rounded(shape::RADIUS_XS),
                 shadow: Shadow::default(),
                 snap: true,
             },
@@ -2311,7 +2311,7 @@ where
                             border: Border::default()
                                 .color(self.palette.accent_border)
                                 .width(shape::BORDER_FOCUS)
-                                .rounded(shape::RADIUS_WIDGET),
+                                .rounded(shape::RADIUS_XS),
                             shadow: Shadow::default(),
                             snap: true,
                         },
@@ -2324,7 +2324,7 @@ where
                             border: Border::default()
                                 .color(self.palette.text_muted)
                                 .width(shape::BORDER_HAIRLINE)
-                                .rounded(shape::RADIUS_WIDGET),
+                                .rounded(shape::RADIUS_XS),
                             shadow: Shadow::default(),
                             snap: true,
                         },

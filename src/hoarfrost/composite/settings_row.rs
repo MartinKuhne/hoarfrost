@@ -133,12 +133,15 @@ pub fn description_present(description: Option<&str>) -> bool {
     present(description).is_some()
 }
 
+/// Gap between the title and optional description — `space::XS` (4px, §3B.1).
+pub const TEXT_GAP: f32 = space::XS;
+
 /// The text column's height for one or two lines.
 #[must_use]
 pub fn text_column_height(has_description: bool) -> f32 {
     let title = TITLE_RUNG.line_height;
     if has_description {
-        title + DESCRIPTION_RUNG.line_height
+        title + TEXT_GAP + DESCRIPTION_RUNG.line_height
     } else {
         title
     }
@@ -315,6 +318,7 @@ where
 {
     let column = Column::new()
         .width(Length::Fill)
+        .spacing(TEXT_GAP)
         .push(title_line(title, style));
 
     match present(description) {
@@ -374,12 +378,16 @@ pub fn horizontal<'a, Message>(
 where
     Message: 'a,
 {
-    let mut text = text_column(title, description, style);
+    let text = text_column(title, description, style);
 
     let slack = floor_slack(description_present(description));
-    if slack > 0.0 {
-        text = text.push(Space::new().height(Length::Fixed(slack)));
-    }
+    let text = if slack > 0.0 {
+        // Keep floor slack flush below the single title line (no phantom TEXT_GAP).
+        text.spacing(0.0)
+            .push(Space::new().height(Length::Fixed(slack)))
+    } else {
+        text
+    };
 
     Row::new()
         .width(Length::Fill)

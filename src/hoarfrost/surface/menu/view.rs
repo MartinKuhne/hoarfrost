@@ -207,7 +207,8 @@ pub const ROW_PADDING_X: f32 = space::SM + space::XXS;
 pub const ROW_GAP: f32 = space::SM;
 
 /// §4.8.1 — the 4px radius of a row's fill (`shape.radius.widget`).
-pub const ROW_RADIUS: f32 = shape::RADIUS_WIDGET;
+/// Concentric row corner radius — `shape::RADIUS_XS` (2px inside 6px menu card with 4px inset).
+pub const ROW_RADIUS: f32 = shape::RADIUS_XS;
 
 /// §4.8.1 — the leading slot is a 16×16 box (`size.icon.md`).
 pub const LEADING_SLOT: f32 = size::ICON_MD;
@@ -1640,7 +1641,8 @@ where
         let mut x = ROW_PADDING_X;
 
         if let Some(node) = leading {
-            nodes.push(node.move_to((x, y)));
+            let child_y = y + (content_height - node.size().height) / 2.0;
+            nodes.push(node.move_to((x, child_y)));
             x += LEADING_SLOT + ROW_GAP;
         }
 
@@ -1652,8 +1654,8 @@ where
                     .width(label_width)
                     .height(content_height),
             );
-
-            nodes.push(node.move_to((x, y)));
+            let child_y = y + (content_height - node.size().height) / 2.0;
+            nodes.push(node.move_to((x, child_y)));
         }
 
         if let Some(node) = trailing {
@@ -1661,8 +1663,8 @@ where
             // after the label: the trailing column is what the eye
             // scans shortcuts down, and it has to line up card-wide.
             let trailing_x = (width - ROW_PADDING_X - node.size().width).max(x);
-
-            nodes.push(node.move_to((trailing_x, y)));
+            let child_y = y + (content_height - node.size().height) / 2.0;
+            nodes.push(node.move_to((trailing_x, child_y)));
         }
 
         layout::Node::with_children(Size::new(width, height), nodes)

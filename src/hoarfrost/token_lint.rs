@@ -464,66 +464,6 @@ pub const SURFACE_GEOMETRY_CONSTANTS: &[SurfaceGeometryConstant] = &[
         spec: "§3B.5 — ListTile two-line row height 44px",
     },
     SurfaceGeometryConstant {
-        file: "composite/toast.rs",
-        name: "WIDTH",
-        spec: "§3B.2 — Toast / SnackBar width 360px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/breadcrumb.rs",
-        name: "BAR_HEIGHT",
-        spec: "§3B.8 — BreadcrumbBar horizontal path bar height 28px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/breadcrumb.rs",
-        name: "SEGMENT_HEIGHT",
-        spec: "§3B.8 — Breadcrumb segment (Ghost button) height 24px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/breadcrumb.rs",
-        name: "SEGMENT_PADDING_X",
-        spec: "§3B.8 — Breadcrumb segment padding [0, 6px]",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/breadcrumb.rs",
-        name: "SEGMENT_GAP",
-        spec: "§3B.8 — BreadcrumbBar gap 4px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/breadcrumb.rs",
-        name: "ELLIPSIS_TRIGGER_WIDTH",
-        spec: "§3B.8 — Breadcrumb […] trigger button width 28px (28x24px box)",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/overflow_toolbar.rs",
-        name: "STRIP_HEIGHT",
-        spec: "§3B.8 — OverflowToolbar strip height 28px, fixed so eviction cannot shift it",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/overflow_toolbar.rs",
-        name: "ITEM_HEIGHT",
-        spec: "§3B.8 — OverflowToolbar inline item height 24px, matching the breadcrumb segment",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/overflow_toolbar.rs",
-        name: "ITEM_GAP",
-        spec: "§3B.8 — OverflowToolbar item gap 4px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/overflow_toolbar.rs",
-        name: "TRIGGER_SIZE",
-        spec: "§3B.8 — OverflowToolbar […] overflow menu button 28x28px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/overflow_toolbar.rs",
-        name: "TRIGGER_GAP",
-        spec: "§3B.8 — OverflowToolbar trigger clearance 8px, the remainder of the 36px reserve",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/side_sheet.rs",
-        name: "DEFAULT_WIDTH",
-        spec: "§3B.12 — SideSheet default width 360px",
-    },
-    SurfaceGeometryConstant {
         file: "composite/side_sheet.rs",
         name: "MIN_WIDTH",
         spec: "§3B.12 — SideSheet min width 280px",
@@ -540,16 +480,6 @@ pub const SURFACE_GEOMETRY_CONSTANTS: &[SurfaceGeometryConstant] = &[
     },
     SurfaceGeometryConstant {
         file: "composite/navigation_rail.rs",
-        name: "COMPACT_WIDTH",
-        spec: "§3B.9 — NavigationRail compact width 48px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/navigation_rail.rs",
-        name: "EXPANDED_DEFAULT_WIDTH",
-        spec: "§3B.9 — NavigationRail expanded default width 220px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/navigation_rail.rs",
         name: "EXPANDED_MIN_WIDTH",
         spec: "§3B.9 — NavigationRail expanded min width 180px",
     },
@@ -557,16 +487,6 @@ pub const SURFACE_GEOMETRY_CONSTANTS: &[SurfaceGeometryConstant] = &[
         file: "composite/navigation_rail.rs",
         name: "EXPANDED_MAX_WIDTH",
         spec: "§3B.9 — NavigationRail expanded max width 320px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/command_palette.rs",
-        name: "CARD_WIDTH",
-        spec: "§3B.10 — CommandPalette card width 560px",
-    },
-    SurfaceGeometryConstant {
-        file: "composite/command_palette.rs",
-        name: "CARD_HEIGHT",
-        spec: "§3B.10 — CommandPalette card height 380px",
     },
     SurfaceGeometryConstant {
         file: "composite/command_palette.rs",
@@ -619,19 +539,9 @@ pub const SURFACE_GEOMETRY_CONSTANTS: &[SurfaceGeometryConstant] = &[
         spec: "§3.12 — ColorPicker flyout card width 240px",
     },
     SurfaceGeometryConstant {
-        file: "widget/color_picker.rs",
-        name: "COLOR_WELL_WIDTH",
-        spec: "§3.12 — ColorPicker saturation/value plane width 180px",
-    },
-    SurfaceGeometryConstant {
-        file: "widget/color_picker.rs",
-        name: "COLOR_WELL_HEIGHT",
-        spec: "§3.12 — ColorPicker saturation/value plane height 140px",
-    },
-    SurfaceGeometryConstant {
         file: "composite/tab_strip.rs",
         name: "TAB_MIN_WIDTH",
-        spec: "§4.4.1 — Tab Strip min tab width 96px",
+        spec: "§4.4.1 — Tab Strip min tab width 120px",
     },
     SurfaceGeometryConstant {
         file: "composite/tab_strip.rs",

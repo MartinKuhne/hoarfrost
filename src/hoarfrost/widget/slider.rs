@@ -143,11 +143,11 @@
 //! # The invalid ring is hue-only over the fill
 //!
 //! §3.5 gives a validating slider a `2px status.danger.text` thumb ring.
-//! Recomputed, that ring is **`1.5863:1`** against `accent.fill` — under
-//! the `3.0:1` chrome floor, and in fact marginally *under* the resting
-//! `accent.border` ring it replaces there (`1.6098:1`). Over the unfilled
-//! rail the same ring is fine (`4.7223:1` on `surface.active`), so the
-//! error state reads on the left of the thumb and not on the right.
+//! Recomputed, that ring is **`1.6408:1`** against `accent.fill` — under
+//! the `3.0:1` chrome floor (and only `0.0310` above the resting
+//! `accent.border` ring at `1.6098:1`). Over the unfilled rail the same
+//! ring is fine (`4.7025:1` on `surface.active`), so the error state
+//! reads on the left of the thumb and not on the right.
 //!
 //! The thumb is still visible, because the spec evaluates it as the union
 //! of face and border and the `text.strong` face clears the fill at
@@ -227,12 +227,12 @@ pub const TICK_HEIGHT: f32 = space::XS;
 pub const FOCUS_RING_WIDTH: f32 = shape::BORDER_FOCUS;
 
 /// The filled rail against the unfilled rail, measured from the raw
-/// palette: `2.9768:1`.
+/// palette: `2.8660:1`.
 ///
 /// Below the `3.0:1` chrome floor, and deliberately not audited. See the
 /// [module docs](self#the-filled-rails-third-measurement-recorded-and-not-judged)
 /// for why the pair is interior rather than a perimeter.
-pub const FILLED_ON_UNFILLED_RATIO: f32 = 2.9768;
+pub const FILLED_ON_UNFILLED_RATIO: f32 = 2.8660;
 
 /// A resolved slider: the groove, the fill in it, and the thumb over both.
 #[derive(Clone, Copy, Debug, PartialEq)]

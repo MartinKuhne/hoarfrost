@@ -28,15 +28,11 @@ use crate::widget::text_input_model::TextRange;
 // Surface Geometry Constants (§3B.10, UIF-PRIN-001 §1.1)
 // ---------------------------------------------------------------------------
 
-/// Width of the command palette card — `560px` (§3B.10, `UIF-COMP-010`).
-///
-/// A Surface Geometry Constant registered under `UIF-PRIN-001` §1.1.
-pub const CARD_WIDTH: f32 = 560.0;
+/// Width of the command palette card — `size::PALETTE_CARD_WIDTH` (`560px`, §3B.10, `UIF-COMP-010`).
+pub const CARD_WIDTH: f32 = size::PALETTE_CARD_WIDTH;
 
-/// Height of the command palette card — `380px` (§3B.10, `UIF-COMP-010`).
-///
-/// A Surface Geometry Constant registered under `UIF-PRIN-001` §1.1.
-pub const CARD_HEIGHT: f32 = 380.0;
+/// Height of the command palette card — `size::PALETTE_CARD_HEIGHT` (`380px`, §3B.10, `UIF-COMP-010`).
+pub const CARD_HEIGHT: f32 = size::PALETTE_CARD_HEIGHT;
 
 /// Fixed offset from top of viewport — `64px` (§3B.10, `UIF-COMP-010`).
 ///
@@ -1004,7 +1000,7 @@ where
                     width: shape::BORDER_HAIRLINE,
                     radius: RADIUS.into(),
                 },
-                shadow: iced::Shadow::default(),
+                shadow: shape::Elevation::Modal.shadow(&palette),
                 snap: true,
             },
             iced::Background::Color(palette.surface_overlay),
@@ -1336,7 +1332,7 @@ where
                             renderer::Quad {
                                 bounds: item_rect,
                                 border: iced::Border {
-                                    radius: shape::RADIUS_WIDGET.into(),
+                                    radius: shape::RADIUS_XS.into(),
                                     ..Default::default()
                                 },
                                 shadow: iced::Shadow::default(),
@@ -1349,7 +1345,7 @@ where
                             renderer::Quad {
                                 bounds: item_rect,
                                 border: iced::Border {
-                                    radius: shape::RADIUS_WIDGET.into(),
+                                    radius: shape::RADIUS_XS.into(),
                                     ..Default::default()
                                 },
                                 shadow: iced::Shadow::default(),

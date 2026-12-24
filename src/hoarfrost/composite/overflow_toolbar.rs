@@ -90,6 +90,7 @@ use crate::surface::menu::row_action::RowSettlement;
 use crate::surface::menu::row_action::row_tracks_action;
 use crate::token::color::Palette;
 use crate::token::contrast;
+use crate::token::{size, space};
 use crate::widget::button;
 use crate::widget::button::ButtonVariant;
 use crate::widget::button_controller::ActivationSource;
@@ -132,23 +133,23 @@ pub const GAP_TRIGGER_FOCUS: &str = "UIF-COMP-008 spec gap: trigger keyboard rea
 // Geometry
 // ---------------------------------------------------------------------------
 
-/// Height of the toolbar strip.
+/// Height of the toolbar strip — `size::CONTROL_LG` (36px, §3B.8, `UIF-COMP-008`).
 ///
 /// Fixed. See [`strip_height`] for why this is the structural form of the
 /// `0px` vertical-shift guarantee.
-pub const STRIP_HEIGHT: f32 = 28.0;
+pub const STRIP_HEIGHT: f32 = size::CONTROL_LG;
 
-/// Height of an inline toolbar item.
-pub const ITEM_HEIGHT: f32 = 24.0;
+/// Height of an inline toolbar item — `size::CONTROL_SM` (28px, §3B.8, `UIF-PRIN-006`).
+pub const ITEM_HEIGHT: f32 = size::CONTROL_SM;
 
-/// Gap between two adjacent inline items.
-pub const ITEM_GAP: f32 = 4.0;
+/// Gap between two adjacent inline items — `space::XS` (4px, §3B.8).
+pub const ITEM_GAP: f32 = space::XS;
 
-/// The `⋯` button's width — and its height (§3B.8: `28×28px`).
-pub const TRIGGER_SIZE: f32 = 28.0;
+/// The `⋯` button's width — and its height (`size::CONTROL_SM`, 28×28px, §3B.8).
+pub const TRIGGER_SIZE: f32 = size::CONTROL_SM;
 
-/// Clearance held in front of the `⋯` button.
-pub const TRIGGER_GAP: f32 = 8.0;
+/// Clearance held in front of the `⋯` button — `space::SM` (8px, §3B.8).
+pub const TRIGGER_GAP: f32 = space::SM;
 
 /// The width held back for the overflow affordance.
 ///

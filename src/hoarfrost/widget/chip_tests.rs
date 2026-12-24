@@ -345,13 +345,13 @@ fn every_ratio_3_6_prints_is_reproduced_from_raw_srgb() {
             "text.primary / surface.raised",
             p.text_primary,
             p.surface_raised,
-            12.3755,
+            12.7928,
         ),
         (
             "border.strong / surface.raised",
             p.border_strong,
             p.surface_raised,
-            4.2379,
+            4.4921,
         ),
         (
             "text.strong / accent.fill",
@@ -377,25 +377,25 @@ fn the_supporting_figures_the_resolver_leans_on_are_what_they_claim() {
             "accent.border / surface.raised",
             p.accent_border,
             p.surface_raised,
-            6.2727,
+            6.1116,
         ),
         (
             "accent.border / surface.hover",
             p.accent_border,
             p.surface_hover,
-            5.4427,
+            5.2652,
         ),
         (
             "accent.fill / surface.raised",
             p.accent_fill,
             p.surface_raised,
-            3.8965,
+            3.7964,
         ),
         (
             "accent_fill_active / surface.raised",
             p.accent_fill_active,
             p.surface_raised,
-            3.3082,
+            3.2233,
         ),
         (
             "text.strong / accent_fill_active",
@@ -407,7 +407,7 @@ fn the_supporting_figures_the_resolver_leans_on_are_what_they_claim() {
             "text_disabled / surface.raised",
             p.text_disabled,
             p.surface_raised,
-            5.5643,
+            5.4230,
         ),
     ];
     for (name, a, b, expected) in table {
@@ -443,13 +443,13 @@ fn a_selected_chip_may_not_be_mounted_on_surface_active() {
         fill,
         p.surface_hover
     ));
-    assert!(close(ratio(fill, p.surface_overlay), 3.6895));
+    assert!(close(ratio(fill, p.surface_overlay), 3.6144));
     assert!(
         !contrast::meets_coincident_fill_contrast(fill, p.surface_active),
         "surface.active must stay forbidden, recomputed {}",
         ratio(fill, p.surface_active),
     );
-    assert!(close(ratio(fill, p.surface_active), 2.9768));
+    assert!(close(ratio(fill, p.surface_active), 2.8660));
 }
 
 #[test]
@@ -460,7 +460,7 @@ fn the_selected_chip_is_still_legible_through_its_own_perimeter() {
     // would fail.
     let p = palette();
     let selected = style(ChipPolarity::Selected, BaseState::Rest, false);
-    assert!(close(ratio(selected.border, p.surface_active), 4.7922,));
+    assert!(close(ratio(selected.border, p.surface_active), 4.6138,));
     assert!(contrast::meets_chrome_contrast(
         selected.border,
         p.surface_active

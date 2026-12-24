@@ -287,15 +287,15 @@ fn the_measured_caption_contrasts_are_pinned_against_a_future_retune() {
 
     assert!(approx(
         contrast_ratio(palette.status_danger_text, palette.surface_raised),
-        6.1812
+        6.2291
     ));
     assert!(approx(
         contrast_ratio(palette.status_danger_text, palette.surface_active),
-        4.7223
+        4.7025
     ));
     assert!(approx(
         contrast_ratio(palette.text_muted, palette.surface_active),
-        5.4664
+        5.6651
     ));
 }
 

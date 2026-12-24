@@ -25,8 +25,8 @@ use iced::advanced::{Clipboard, Shell, Widget};
 use iced::mouse;
 use iced::{Element, Length, Rectangle, Size, Vector};
 
-/// Height of the pagination bar — `size::CONTROL_MD` (32px, §3B.14).
-pub const BAR_HEIGHT: f32 = size::CONTROL_MD;
+/// Height of the pagination bar — `size::CONTROL_LG` (36px, §3B.14, `UIF-PRIN-006`).
+pub const BAR_HEIGHT: f32 = size::CONTROL_LG;
 
 /// Top border stroke weight — `shape::BORDER_HAIRLINE` (1px, §3B.14).
 pub const BORDER_WIDTH: f32 = shape::BORDER_HAIRLINE;
@@ -232,42 +232,47 @@ impl<'a, Message: 'a + Clone> PaginationBar<'a, Message, iced::Theme, iced::Rend
                 });
 
             let msg = on_page_size_change(Commit::new(opt));
-            let btn = iced::widget::button(opt_text)
-                .on_press(msg)
-                .height(BUTTON_SIZE)
-                .padding(iced::Padding {
-                    top: space::XXS,
-                    bottom: space::XXS,
-                    left: space::SM,
-                    right: space::SM,
-                })
-                .style(move |_theme: &iced::Theme, _status| {
-                    if is_selected {
-                        iced::widget::button::Style {
-                            background: Some(iced::Background::Color(palette.surface_overlay)),
-                            text_color: palette.text_strong,
-                            border: iced::Border {
-                                color: palette.border_strong,
-                                width: shape::BORDER_HAIRLINE,
-                                radius: shape::RADIUS_WIDGET.into(),
-                            },
-                            shadow: iced::Shadow::default(),
-                            snap: true,
-                        }
-                    } else {
-                        iced::widget::button::Style {
-                            background: None,
-                            text_color: palette.text_muted,
-                            border: iced::Border {
-                                color: palette.border_subtle,
-                                width: shape::BORDER_HAIRLINE,
-                                radius: shape::RADIUS_WIDGET.into(),
-                            },
-                            shadow: iced::Shadow::default(),
-                            snap: true,
-                        }
+            let btn = iced::widget::button(
+                opt_text
+                    .height(Length::Fill)
+                    .align_x(iced::alignment::Horizontal::Center)
+                    .align_y(iced::alignment::Vertical::Center),
+            )
+            .on_press(msg)
+            .height(BUTTON_SIZE)
+            .padding(iced::Padding {
+                top: 0.0,
+                bottom: 0.0,
+                left: space::SM,
+                right: space::SM,
+            })
+            .style(move |_theme: &iced::Theme, _status| {
+                if is_selected {
+                    iced::widget::button::Style {
+                        background: Some(iced::Background::Color(palette.surface_overlay)),
+                        text_color: palette.text_strong,
+                        border: iced::Border {
+                            color: palette.border_strong,
+                            width: shape::BORDER_HAIRLINE,
+                            radius: shape::RADIUS_WIDGET.into(),
+                        },
+                        shadow: iced::Shadow::default(),
+                        snap: true,
                     }
-                });
+                } else {
+                    iced::widget::button::Style {
+                        background: None,
+                        text_color: palette.text_muted,
+                        border: iced::Border {
+                            color: palette.border_subtle,
+                            width: shape::BORDER_HAIRLINE,
+                            radius: shape::RADIUS_WIDGET.into(),
+                        },
+                        shadow: iced::Shadow::default(),
+                        snap: true,
+                    }
+                }
+            });
 
             center_row = center_row.push(btn);
         }
@@ -284,6 +289,8 @@ impl<'a, Message: 'a + Clone> PaginationBar<'a, Message, iced::Theme, iced::Rend
         let first_btn = {
             let txt = iced::widget::text(GLYPH_FIRST)
                 .size(typography::CAPTION.size)
+                .height(Length::Fill)
+                .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
                 .align_y(iced::alignment::Vertical::Center)
                 .color(if model.can_first() {
@@ -305,6 +312,8 @@ impl<'a, Message: 'a + Clone> PaginationBar<'a, Message, iced::Theme, iced::Rend
         let prev_btn = {
             let txt = iced::widget::text(GLYPH_PREV)
                 .size(typography::CAPTION.size)
+                .height(Length::Fill)
+                .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
                 .align_y(iced::alignment::Vertical::Center)
                 .color(if model.can_prev() {
@@ -333,6 +342,8 @@ impl<'a, Message: 'a + Clone> PaginationBar<'a, Message, iced::Theme, iced::Rend
         let next_btn = {
             let txt = iced::widget::text(GLYPH_NEXT)
                 .size(typography::CAPTION.size)
+                .height(Length::Fill)
+                .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
                 .align_y(iced::alignment::Vertical::Center)
                 .color(if model.can_next() {
@@ -354,6 +365,8 @@ impl<'a, Message: 'a + Clone> PaginationBar<'a, Message, iced::Theme, iced::Rend
         let last_btn = {
             let txt = iced::widget::text(GLYPH_LAST)
                 .size(typography::CAPTION.size)
+                .height(Length::Fill)
+                .width(Length::Fill)
                 .align_x(iced::alignment::Horizontal::Center)
                 .align_y(iced::alignment::Vertical::Center)
                 .color(if model.can_last() {

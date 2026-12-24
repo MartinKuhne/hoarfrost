@@ -182,7 +182,7 @@ fn the_fill_on_unfill_ratio_is_recorded_but_never_audited() {
     for cell in cells.iter().filter(|c| c.id.starts_with("slider/")) {
         let recorded = number(cell, "fill-on-unfill.ratio").unwrap_or_default();
         assert!(
-            (recorded - 2.9768).abs() < 0.01,
+            (recorded - 2.8660).abs() < 0.01,
             "{}: fill-on-unfill recorded {recorded}",
             cell.id
         );

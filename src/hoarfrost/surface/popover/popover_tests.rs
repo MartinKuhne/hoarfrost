@@ -119,7 +119,7 @@ fn the_ratio_3_7_prints_is_reproduced_from_raw_srgb() {
     let p = palette();
     let got = ratio(p.accent_border, p.surface_overlay);
     assert!(
-        close(got, 5.9394),
+        close(got, 5.8185),
         "accent.border / surface.overlay recomputed {got:.4}, §3.7 prints 5.94",
     );
     assert!(contrast::meets_chrome_contrast(
@@ -136,13 +136,13 @@ fn the_text_pairs_the_card_leans_on_are_reproduced() {
             "text.strong / surface.overlay",
             p.text_strong,
             p.surface_overlay,
-            17.7168,
+            17.3561,
         ),
         (
             "text.primary / surface.overlay",
             p.text_primary,
             p.surface_overlay,
-            11.7180,
+            12.1793,
         ),
     ];
     for (name, a, b, expected) in table {
@@ -162,7 +162,7 @@ fn the_fill_carries_no_layer_separation_on_its_own() {
     // — not the fill — is what makes the card read as floating.
     let p = palette();
     let got = ratio(p.surface_overlay, p.surface_base);
-    assert!(close(got, 1.1230), "overlay/base recomputed {got:.4}");
+    assert!(close(got, 1.1263), "overlay/base recomputed {got:.4}");
     assert!(
         got < 3.0,
         "the fill alone is far under the chrome floor, as measured",

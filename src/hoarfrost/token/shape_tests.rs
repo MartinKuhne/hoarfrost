@@ -17,6 +17,7 @@ use super::*;
 /// table specifies.
 #[test]
 fn test_shape_values_match_spec_table() {
+    assert_eq!(RADIUS_XS, 2.0, "radius.xs must be 2px");
     assert_eq!(RADIUS_WINDOW, 8.0, "radius.window must be 8px");
     assert_eq!(RADIUS_CARD, 6.0, "radius.card must be 6px");
     assert_eq!(RADIUS_WIDGET, 4.0, "radius.widget must be 4px");
@@ -26,8 +27,9 @@ fn test_shape_values_match_spec_table() {
 }
 
 /// The radius rungs in ascending containment order, as `(spec token, value)`.
-fn radius_table() -> [(&'static str, f32); 4] {
+fn radius_table() -> [(&'static str, f32); 5] {
     [
+        ("radius.xs", RADIUS_XS),
         ("radius.widget", RADIUS_WIDGET),
         ("radius.card", RADIUS_CARD),
         ("radius.window", RADIUS_WINDOW),
@@ -117,4 +119,18 @@ fn test_all_shape_tokens_are_positive() {
         BORDER_FOCUS > 0.0,
         "border.focus ({BORDER_FOCUS}) must be strictly positive"
     );
+}
+
+#[test]
+fn test_concentric_radius_and_elevation_shadows() {
+    assert_eq!(concentric_radius(RADIUS_CARD, 4.0), RADIUS_XS);
+    assert_eq!(concentric_radius(RADIUS_WINDOW, 4.0), RADIUS_WIDGET);
+    assert_eq!(concentric_radius(RADIUS_WIDGET, 8.0), 0.0);
+
+    let p = crate::token::color::Palette::dark();
+    assert_eq!(Elevation::None.shadow(&p).blur_radius, 0.0);
+    assert_eq!(Elevation::Flyout.shadow(&p).blur_radius, 12.0);
+    assert_eq!(Elevation::Overlay.shadow(&p).blur_radius, 20.0);
+    assert_eq!(Elevation::Modal.shadow(&p).blur_radius, 32.0);
+    assert_eq!(Elevation::Modal.shadow(&p).color, p.shadow);
 }

@@ -350,8 +350,8 @@ fn shortcut_pill_clears_the_text_contrast_floor_on_the_card() {
             "{name}: tooltip shortcut pill contrast {ratio:.4}:1 is below the {MIN_TEXT_CONTRAST}:1 floor"
         );
         assert!(
-            (ratio - 6.78).abs() < 0.05,
-            "{name}: shortcut pill contrast expected ~6.78:1, got {ratio:.4}:1"
+            (ratio - 7.14).abs() < 0.05,
+            "{name}: shortcut pill contrast expected ~7.14:1, got {ratio:.4}:1"
         );
     }
 }

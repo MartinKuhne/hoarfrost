@@ -396,13 +396,13 @@ fn the_recomputed_matrix_pins_the_measured_figures() {
     // hovered or pressed surfaces a scrollbar actually passes over mid-gesture.
     let p = palette();
     let cases: [(&str, Color, f32); 7] = [
-        ("surface.sunken", p.surface_sunken, 4.5854),
-        ("surface.base", p.surface_base, 4.5062),
-        ("surface.raised", p.surface_raised, 4.2379),
-        ("surface.code", p.surface_code, 4.1672),
-        ("surface.overlay", p.surface_overlay, 4.0128),
-        ("surface.hover", p.surface_hover, 3.6772),
-        ("surface.active", p.surface_active, 3.2377),
+        ("surface.sunken", p.surface_sunken, 4.9926),
+        ("surface.base", p.surface_base, 4.8167),
+        ("surface.raised", p.surface_raised, 4.4921),
+        ("surface.code", p.surface_code, 4.6818),
+        ("surface.overlay", p.surface_overlay, 4.2767),
+        ("surface.hover", p.surface_hover, 3.8700),
+        ("surface.active", p.surface_active, 3.3912),
     ];
     for (name, surface, expected) in cases {
         let actual = contrast_ratio(p.border_strong, surface);

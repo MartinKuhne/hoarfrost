@@ -491,7 +491,11 @@ fn the_strip_height_is_independent_of_how_many_items_moved() {
 
 #[test]
 fn the_bar_and_the_strip_agree_on_their_shared_height() {
-    assert_eq!(breadcrumb::BAR_HEIGHT, overflow_toolbar::strip_height());
+    assert_eq!(breadcrumb::BAR_HEIGHT, overflow_toolbar::ITEM_HEIGHT);
+    assert_eq!(
+        overflow_toolbar::strip_height(),
+        crate::token::size::CONTROL_LG
+    );
 }
 
 // ---------------------------------------------------------------------------

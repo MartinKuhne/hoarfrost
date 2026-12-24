@@ -79,7 +79,7 @@ fn the_elevated_border_clears_the_chrome_floor() {
         meets_chrome_contrast(style.border_color, style.background),
         "an active border measured {ratio}, under the {MIN_CHROME_CONTRAST} floor"
     );
-    assert!(approx(ratio, 4.2379));
+    assert!(approx(ratio, 4.4921));
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn the_resting_border_is_quiet_by_design() {
     let style = resolve_style(CardElevation::Rest, &palette);
 
     assert!(
-        approx(contrast_ratio(style.border_color, style.background), 1.2691),
+        approx(contrast_ratio(style.border_color, style.background), 1.3822),
         "a resting card edge separates; it is not an indicator"
     );
 }
@@ -200,5 +200,5 @@ fn a_card_style_value_survives_a_copy_unchanged() {
     let copy = style;
 
     assert_eq!(copy, style);
-    assert_eq!(copy.border_color, Color::from_rgb8(120, 120, 120));
+    assert_eq!(copy.border_color, Color::from_rgb8(124, 126, 132));
 }

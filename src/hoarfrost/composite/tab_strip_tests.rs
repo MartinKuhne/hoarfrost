@@ -7,7 +7,7 @@ use crate::token::color::Palette;
 #[test]
 fn test_tab_strip_constants() {
     assert_eq!(TAB_STRIP_HEIGHT, 36.0);
-    assert_eq!(TAB_MIN_WIDTH, 96.0);
+    assert_eq!(TAB_MIN_WIDTH, 120.0);
     assert_eq!(TAB_MAX_WIDTH, 220.0);
     assert_eq!(DIRTY_DOT_DIAMETER, 6.0);
     assert_eq!(CLOSE_BUTTON_SIZE, 24.0);
@@ -15,8 +15,8 @@ fn test_tab_strip_constants() {
 
 #[test]
 fn test_tab_width_clamping() {
-    assert_eq!(clamp_tab_width(50.0), 96.0);
-    assert_eq!(clamp_tab_width(96.0), 96.0);
+    assert_eq!(clamp_tab_width(50.0), 120.0);
+    assert_eq!(clamp_tab_width(120.0), 120.0);
     assert_eq!(clamp_tab_width(150.0), 150.0);
     assert_eq!(clamp_tab_width(220.0), 220.0);
     assert_eq!(clamp_tab_width(300.0), 220.0);

@@ -126,10 +126,10 @@ fn the_recomputed_severity_ratios_on_raised_match_the_module_table() {
     let p = palette();
     let raised = p.surface_raised;
     let expected = [
-        (Severity::Info, 10.0215_f32),
-        (Severity::Success, 14.2825),
-        (Severity::Warning, 6.4474),
-        (Severity::Danger, 6.1812),
+        (Severity::Info, 8.0610_f32),
+        (Severity::Success, 10.7542),
+        (Severity::Warning, 9.5704),
+        (Severity::Danger, 6.2291),
     ];
     for (severity, figure) in expected {
         let actual = contrast_ratio(severity.accent(&p), raised);
@@ -145,10 +145,10 @@ fn the_recomputed_severity_ratios_on_overlay_match_the_module_table() {
     let p = palette();
     let overlay = p.surface_overlay;
     let expected = [
-        (Severity::Info, 9.4891_f32),
-        (Severity::Success, 13.5237),
-        (Severity::Warning, 6.1048),
-        (Severity::Danger, 5.8528),
+        (Severity::Info, 7.6744_f32),
+        (Severity::Success, 10.2385),
+        (Severity::Warning, 9.1115),
+        (Severity::Danger, 5.9304),
     ];
     for (severity, figure) in expected {
         let actual = contrast_ratio(severity.accent(&p), overlay);
@@ -169,19 +169,19 @@ fn the_recomputed_ratios_agree_with_the_printed_token_table() {
     let expected = [
         (
             Severity::Info,
-            [("base", 10.66), ("overlay", 9.49), ("active", 7.66)],
+            [("base", 8.64), ("overlay", 7.67), ("active", 6.09)],
         ),
         (
             Severity::Success,
-            [("base", 15.19), ("overlay", 13.52), ("active", 10.91)],
+            [("base", 11.53), ("overlay", 10.24), ("active", 8.12)],
         ),
         (
             Severity::Warning,
-            [("base", 6.86), ("overlay", 6.10), ("active", 4.93)],
+            [("base", 10.26), ("overlay", 9.11), ("active", 7.22)],
         ),
         (
             Severity::Danger,
-            [("base", 6.57), ("overlay", 5.85), ("active", 4.72)],
+            [("base", 6.68), ("overlay", 5.93), ("active", 4.70)],
         ),
     ];
     let surfaces = [

@@ -93,10 +93,10 @@ fn a_control_taller_than_the_text_lifts_the_row_above_the_floor() {
 
 #[test]
 fn a_description_lifts_the_row_past_every_control_rung() {
-    assert_eq!(text_column_height(true), 36.0);
-    assert_eq!(row_height(true, size::CONTROL_MD), 60.0);
-    assert_eq!(row_height(true, size::CONTROL_LG), 60.0);
-    assert_eq!(row_height(true, 0.0), 60.0);
+    assert_eq!(text_column_height(true), 40.0);
+    assert_eq!(row_height(true, size::CONTROL_MD), 64.0);
+    assert_eq!(row_height(true, size::CONTROL_LG), 64.0);
+    assert_eq!(row_height(true, 0.0), 64.0);
 }
 
 #[test]
@@ -262,15 +262,15 @@ fn the_measured_row_contrasts_are_pinned_against_a_future_retune() {
 
     assert!(approx(
         contrast_ratio(palette.text_strong, palette.surface_raised),
-        18.7108
+        18.2303
     ));
     assert!(approx(
         contrast_ratio(palette.text_muted, palette.surface_raised),
-        7.1553
+        7.5041
     ));
     assert!(approx(
         contrast_ratio(palette.text_disabled, palette.surface_raised),
-        5.5643
+        5.4230
     ));
 }
 
@@ -284,7 +284,7 @@ fn the_resting_border_is_separation_not_an_indicator() {
         ratio < 3.0,
         "border.subtle is meant to be quiet; it measured {ratio}"
     );
-    assert!(approx(ratio, 1.2691));
+    assert!(approx(ratio, 1.3822));
 }
 
 #[test]
@@ -296,7 +296,7 @@ fn the_card_layer_carries_the_resolved_fill_and_stroke() {
     assert_eq!(layer.fill, style.background);
     assert_eq!(layer.border.color, style.border_color);
     assert_eq!(layer.border.width, BORDER_WIDTH);
-    assert_eq!(layer.bounds.height, MIN_HEIGHT.max(60.0));
+    assert_eq!(layer.bounds.height, MIN_HEIGHT.max(64.0));
 }
 
 // ---------------------------------------------------------------------------

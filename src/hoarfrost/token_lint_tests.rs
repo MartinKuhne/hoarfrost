@@ -246,7 +246,7 @@ const PIN_RULE_A_FILES: usize = 1;
 /// 107 as of the shared icon value: `composite/icon.rs`.
 const PIN_RULE_B_FILES: usize = 107;
 /// Colour constructors found inside `token/color.rs`.
-const PIN_COLOUR_DEFINITIONS: usize = 26;
+const PIN_COLOUR_DEFINITIONS: usize = 34;
 /// Visual scalars reading a token path.
 ///
 /// 124 as of `INC-42`, whose fifteen additions are the nine `slider::`
@@ -420,7 +420,7 @@ const PIN_COLOUR_DEFINITIONS: usize = 26;
 /// `SEARCH_INPUT_HEIGHT`, `SEARCH_FOOTER_PADDING_Y`, `SEARCH_FOOTER_PADDING_X`,
 /// `SEARCH_FOOTER_DIVIDER_WIDTH`, `SEARCH_ACTION_SIZE`) and 2 in `search_box::` (`SEARCH_INPUT_HEIGHT`,
 /// `SEARCH_ACTION_SIZE`).
-const PIN_TOKEN_BOUND: usize = 340;
+const PIN_TOKEN_BOUND: usize = 362;
 /// Visual scalars bound to `0.0`.
 const PIN_ZERO: usize = 3;
 /// Visual scalars bound to a sub-unit proportion.
@@ -489,7 +489,7 @@ const PIN_RATIO: usize = 1;
 /// 58 as of `UIF-ATOM-012`, which registers `color_picker::COLOR_FLYOUT_WIDTH` (240px), `color_picker::COLOR_WELL_WIDTH` (180px), and `color_picker::COLOR_WELL_HEIGHT` (140px).
 /// 60 as of Increment 25 (`UIF-TAB-003`), which registers `tab_strip::TAB_MIN_WIDTH` (64px) and `tab_strip::TAB_MAX_WIDTH` (240px).
 /// 63 as of UIF-ATOM-004 ComboBox overlay update, registering combo_box::MIN_WIDTH_COMPACT (64px).
-const PIN_SURFACE_BOUND: usize = 63;
+const PIN_SURFACE_BOUND: usize = 45;
 /// Exceptions the crate currently takes.
 const PIN_ALLOW_ENTRIES: usize = 1;
 

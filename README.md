@@ -213,13 +213,13 @@ The multi-step workflow header and the wizard footer that drives it.
 The 32px pagination footer for paged content, with a range summary in tabular figures so a
 changing count does not shove the text beside it around.
 
-![Pagination bar](doc/img/pagination-bar-uif-comp-012.png)
+![Pagination bar](doc/img/pagination-bar-uif-comp-014.png)
 
 #### Pips pager (UIF-COMP-013)
 
 Compact pagination as carousel dots, for a tour or a carousel rather than a paged table.
 
-![Pips pager](doc/img/pips-pager-uif-comp-013.png)
+![Pips pager](doc/img/pips-pager-uif-comp-011.png)
 
 #### Code block (UIF-COMP-015)
 
@@ -261,7 +261,7 @@ keeping its own copy of it.
 The skeleton placeholder and shimmer shown while content loads — the loading case, as
 distinct from the empty one.
 
-![Skeleton](doc/img/skeleton-uif-comp-015.png)
+![Skeleton](doc/img/skeleton-uif-comp-014.png)
 
 #### Side sheet (UIF-COMP-012)
 
@@ -282,13 +282,13 @@ before the palette itself does.
 The stacked form field — label, control, and a caption slot reserved at full height whether
 or not anything is written in it, so validation text cannot make the form jump.
 
-![Form field](doc/img/form-field-uif-comp-016.png)
+![Form field](doc/img/form-field-uif-comp-001.png)
 
 #### Settings rows (UIF-COMP-017)
 
 The horizontal settings row — a filling text column beside a shrinking control.
 
-![Settings rows](doc/img/settings-rows-uif-comp-017.png)
+![Settings rows](doc/img/settings-rows-uif-comp-001.png)
 
 #### Menu rows (UIF-FMENU / UIF-CMENU)
 
@@ -331,13 +331,13 @@ statuses.
 
 The slider resolver's track, thumb and focus-ring paint, per variant and state.
 
-![Slider resolver](doc/img/slider-resolver-uif-atom-010.png)
+![Slider resolver](doc/img/slider-resolver-uif-atom-005.png)
 
 #### Number box resolver (UIF-ATOM-011)
 
 The number box resolver's paint for the entry and its stepper tiers.
 
-![Number box resolver](doc/img/number-box-resolver-uif-atom-011.png)
+![Number box resolver](doc/img/number-box-resolver-uif-atom-005.png)
 
 #### Card resolver (UIF-COMP-005)
 
@@ -351,7 +351,7 @@ The three-slot list tile's resolved paint — leading mark, filling text, shrink
 targets — with the slot geometry computed here rather than left to whatever lays the row
 out, so two hosts cannot end up with two different lists.
 
-![List tile resolver](doc/img/list-tile-resolver-uif-comp-006.png)
+![List tile resolver](doc/img/list-tile-resolver-uif-comp-005.png)
 
 #### Table resolver (UIF-COMP-011)
 
@@ -359,13 +359,13 @@ The structured grid's resolved cell, header and column paint. Selection is keyed
 identity rather than position, so sorting a column cannot change what is selected, and the
 sticky header is laid out from the same column numbers as the body.
 
-![Table resolver](doc/img/table-resolver-uif-comp-011.png)
+![Table resolver](doc/img/table-resolver-uif-comp-007.png)
 
 #### Toast / notification resolver (UIF-COMP-009)
 
 The resolved paint behind the transient notification stack and its severity vocabulary.
 
-![Toast notification resolver](doc/img/toast-notification-resolver-uif-comp-009.png)
+![Toast notification resolver](doc/img/toast-notification-resolver-uif-comp-002.png)
 
 #### Breadcrumb resolver (UIF-COMP-004)
 
@@ -373,7 +373,7 @@ The breadcrumb trail's crumb-elision solver and resolved paint: a trail that doe
 collapses its middle crumbs behind an ellipsis, dropping the ones furthest from where the
 user currently is.
 
-![Breadcrumb resolver](doc/img/breadcrumb-resolver-uif-comp-004.png)
+![Breadcrumb resolver](doc/img/breadcrumb-resolver-uif-comp-008.png)
 
 #### Overflow toolbar resolver (UIF-COMP-008)
 

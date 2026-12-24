@@ -241,7 +241,7 @@ fn the_resting_glyph_clears_text_contrast_on_its_own_background() {
     let s = resolve_style(state(BaseState::Rest), &p);
     assert_ratio(
         contrast::contrast_ratio(s.stepper_glyph, s.stepper_background),
-        7.1553,
+        7.5041,
         "text.muted / surface.raised",
     );
     assert!(contrast::meets_text_contrast(
@@ -254,8 +254,8 @@ fn the_resting_glyph_clears_text_contrast_on_its_own_background() {
 fn the_hovered_and_pressed_glyphs_clear_text_contrast() {
     let p = palette();
     for (base, bg, want) in [
-        (BaseState::Hovered, palette().surface_hover, 16.2351),
-        (BaseState::Pressed, palette().surface_active, 14.2946),
+        (BaseState::Hovered, palette().surface_hover, 15.7057),
+        (BaseState::Pressed, palette().surface_active, 13.7626),
     ] {
         let s = resolve_style(state(base), &p);
         assert_eq!(s.stepper_background, bg, "{base:?} surface");
@@ -279,7 +279,7 @@ fn the_disabled_glyph_sits_inside_the_disabled_text_band() {
     let p = palette();
     let s = resolve_style(state(BaseState::Disabled), &p);
     let ratio = contrast::contrast_ratio(s.stepper_glyph, s.stepper_background);
-    assert_ratio(ratio, 5.5643, "text.disabled / surface.raised");
+    assert_ratio(ratio, 5.4230, "text.disabled / surface.raised");
     assert!(
         contrast::meets_disabled_text_band(s.stepper_glyph, s.stepper_background),
         "disabled glyph must land in the 4.0–6.0 band, got {ratio:.4}"
@@ -290,8 +290,8 @@ fn the_disabled_glyph_sits_inside_the_disabled_text_band() {
 fn the_active_stepper_perimeter_clears_the_chrome_floor() {
     let p = palette();
     for (base, bg, want) in [
-        (BaseState::Hovered, palette().surface_hover, 3.6772),
-        (BaseState::Pressed, palette().surface_active, 3.2377),
+        (BaseState::Hovered, palette().surface_hover, 3.8700),
+        (BaseState::Pressed, palette().surface_active, 3.3912),
     ] {
         let s = resolve_style(state(base), &p);
         assert_eq!(s.stepper_border, p.border_strong, "{base:?} perimeter");

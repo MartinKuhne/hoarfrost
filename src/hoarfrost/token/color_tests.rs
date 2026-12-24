@@ -101,19 +101,20 @@ fn row(token: &'static str, color: Color, r: u8, g: u8, b: u8, a: f32) -> SpecRo
 /// transcribe §2.5 as revised on 2026-10-22 — including the three
 /// `accent.*` and three `status.danger.*` rows that make up the
 /// polarity split, which the pre-revision table did not print at all.
-fn spec_rows() -> [SpecRow; 23] {
+fn spec_rows() -> [SpecRow; 29] {
     let p = Palette::dark();
     [
-        row("color.surface.base", p.surface_base, 9, 9, 11, 1.0),
-        row("color.surface.sunken", p.surface_sunken, 6, 6, 8, 1.0),
-        row("color.surface.raised", p.surface_raised, 18, 18, 20, 1.0),
-        row("color.surface.code", p.surface_code, 20, 20, 22, 1.0),
-        row("color.surface.overlay", p.surface_overlay, 24, 24, 27, 1.0),
-        row("color.surface.hover", p.surface_hover, 32, 32, 36, 1.0),
-        row("color.surface.active", p.surface_active, 42, 42, 46, 1.0),
-        row("color.surface.scrim", p.surface_scrim, 9, 9, 11, 0.55),
-        row("color.border.subtle", p.border_subtle, 40, 40, 40, 1.0),
-        row("color.border.strong", p.border_strong, 120, 120, 120, 1.0),
+        row("color.surface.sunken", p.surface_sunken, 5, 6, 9, 1.0),
+        row("color.surface.base", p.surface_base, 11, 12, 16, 1.0),
+        row("color.surface.code", p.surface_code, 15, 16, 21, 1.0),
+        row("color.surface.raised", p.surface_raised, 20, 21, 26, 1.0),
+        row("color.surface.overlay", p.surface_overlay, 25, 26, 32, 1.0),
+        row("color.surface.hover", p.surface_hover, 33, 35, 41, 1.0),
+        row("color.surface.active", p.surface_active, 43, 45, 51, 1.0),
+        row("color.surface.scrim", p.surface_scrim, 11, 12, 16, 0.55),
+        row("color.border.subtle", p.border_subtle, 46, 48, 54, 1.0),
+        row("color.border.muted", p.border_muted, 76, 79, 84, 1.0),
+        row("color.border.strong", p.border_strong, 124, 126, 132, 1.0),
         row("color.accent.fill", p.accent_fill, 93, 96, 238, 1.0),
         row(
             "color.accent.fill_active",
@@ -124,19 +125,19 @@ fn spec_rows() -> [SpecRow; 23] {
             1.0,
         ),
         row("color.accent.border", p.accent_border, 129, 140, 248, 1.0),
-        row("color.accent.text", p.accent_text, 100, 200, 255, 1.0),
-        row("color.text.primary", p.text_primary, 210, 210, 210, 1.0),
+        row("color.accent.text", p.accent_text, 147, 168, 255, 1.0),
+        row("color.text.primary", p.text_primary, 214, 216, 222, 1.0),
         row("color.text.strong", p.text_strong, 255, 255, 255, 1.0),
-        row("color.text.muted", p.text_muted, 160, 160, 160, 1.0),
-        row("color.text.disabled", p.text_disabled, 140, 140, 140, 1.0),
-        row("color.status.success", p.status_success, 100, 255, 100, 1.0),
-        row("color.status.warning", p.status_warning, 220, 130, 0, 1.0),
+        row("color.text.muted", p.text_muted, 164, 166, 174, 1.0),
+        row("color.text.disabled", p.text_disabled, 138, 140, 146, 1.0),
+        row("color.status.success", p.status_success, 82, 224, 138, 1.0),
+        row("color.status.warning", p.status_warning, 238, 178, 32, 1.0),
         row(
             "color.status.danger.text",
             p.status_danger_text,
             255,
-            92,
-            92,
+            98,
+            98,
             1.0,
         ),
         row(
@@ -155,6 +156,11 @@ fn spec_rows() -> [SpecRow; 23] {
             16,
             1.0,
         ),
+        row("color.tint.accent", p.tint_accent, 22, 24, 52, 1.0),
+        row("color.tint.success", p.tint_success, 16, 36, 24, 1.0),
+        row("color.tint.warning", p.tint_warning, 42, 30, 12, 1.0),
+        row("color.tint.danger", p.tint_danger, 46, 18, 20, 1.0),
+        row("elevation.shadow", p.shadow, 0, 0, 0, 0.45),
     ]
 }
 
@@ -264,8 +270,8 @@ fn all_surfaces(p: &Palette) -> [(&'static str, Color); 7] {
     [
         ("color.surface.sunken", p.surface_sunken),
         ("color.surface.base", p.surface_base),
-        ("color.surface.raised", p.surface_raised),
         ("color.surface.code", p.surface_code),
+        ("color.surface.raised", p.surface_raised),
         ("color.surface.overlay", p.surface_overlay),
         ("color.surface.hover", p.surface_hover),
         ("color.surface.active", p.surface_active),
@@ -299,12 +305,13 @@ fn test_every_token_matches_the_spec_table() {
 /// no surface or text token can accidentally let a layer underneath show
 /// through.
 #[test]
-fn test_only_the_scrim_is_translucent() {
+fn test_only_the_scrim_and_shadow_are_translucent() {
     for r in spec_rows() {
-        if r.token == "color.surface.scrim" {
+        if r.token == "color.surface.scrim" || r.token == "elevation.shadow" {
             assert!(
                 r.color.a < 1.0,
-                "color.surface.scrim must be translucent, got alpha {}",
+                "{} must be translucent, got alpha {}",
+                r.token,
                 r.color.a
             );
         } else {
@@ -452,6 +459,7 @@ fn test_surfaces_and_borders_are_neutral_greys() {
     let mut neutrals: Vec<(&'static str, Color)> = all_surfaces(&p).to_vec();
     neutrals.push(("color.surface.scrim", p.surface_scrim));
     neutrals.push(("color.border.subtle", p.border_subtle));
+    neutrals.push(("color.border.muted", p.border_muted));
     neutrals.push(("color.border.strong", p.border_strong));
 
     for (name, color) in neutrals {
@@ -461,21 +469,6 @@ fn test_surfaces_and_borders_are_neutral_greys() {
             spread(color)
         );
     }
-
-    // Both borders are stated as flat greys, so they get the stricter
-    // rule: not merely near-neutral, but exactly neutral.
-    assert_eq!(
-        spread(p.border_subtle),
-        0.0,
-        "color.border.subtle is a flat grey, but spans {}",
-        spread(p.border_subtle)
-    );
-    assert_eq!(
-        spread(p.border_strong),
-        0.0,
-        "color.border.strong is a flat grey, but spans {}",
-        spread(p.border_strong)
-    );
 }
 
 /// The seven chromatic tokens are outside the neutrality rule: each
@@ -617,6 +610,46 @@ fn test_editor_palette_matches_the_spec() {
     assert_rgba("color.editor.inverted.bg", e.background, 255, 255, 255, 1.0);
     assert_rgba("color.editor.inverted.fg", e.text, 0, 0, 0, 1.0);
     assert_rgba("color.editor.inverted.err", e.error, 180, 0, 0, 1.0);
+    assert_rgba(
+        "color.editor.inverted.placeholder",
+        e.placeholder,
+        110,
+        110,
+        110,
+        1.0,
+    );
+    assert_rgba(
+        "color.editor.inverted.selection",
+        e.selection,
+        93,
+        96,
+        238,
+        1.0,
+    );
+    assert!(contrast(e.placeholder, e.background) >= 4.5);
+    assert!(contrast(Palette::dark().text_strong, e.selection) >= 4.5);
+}
+
+#[test]
+fn test_semantic_tints_preserve_high_text_contrast() {
+    let p = Palette::dark();
+    for (name, tint) in [
+        ("color.tint.accent", p.tint_accent),
+        ("color.tint.success", p.tint_success),
+        ("color.tint.warning", p.tint_warning),
+        ("color.tint.danger", p.tint_danger),
+    ] {
+        assert!(
+            contrast(p.text_primary, tint) >= 10.0,
+            "{name} must preserve >= 10:1 with text.primary, got {:.2}",
+            contrast(p.text_primary, tint)
+        );
+        assert!(
+            contrast(p.text_strong, tint) >= 15.0,
+            "{name} must preserve >= 15:1 with text.strong, got {:.2}",
+            contrast(p.text_strong, tint)
+        );
+    }
 }
 
 /// The editor surface is inverted relative to the dark palette: its
